@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+.nameless-data/
+src-tauri/target/
+*.log
+.DS_Store

@@ -1,0 +1,563 @@
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Cpu,
+  Eye,
+  KeyRound,
+  Palette,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Volume2,
+} from 'lucide-react';
+import { fetchProviderStatus } from '../../services/bridge.ts';
+import { THEME_CATALOG } from '../../services/themes.ts';
+import { getAvailableVoices, voiceEngine } from '../../services/voiceEngine.ts';
+import { useAppStore } from '../../stores/useAppStore.ts';
+
+const NAME_SUGGESTIONS = ['Nameless', 'Nova', 'Atlas', 'Echo', 'Aria', 'Orion'];
+
+const TOTAL_STEPS = 4;
+
+export const FirstRunSetupWizard: React.FC = () => {
+  const settings = useAppStore((s) => s.settings);
+  const updateSettings = useAppStore((s) => s.updateSettings);
+  const providerStatus = useAppStore((s) => s.providerStatus);
+  const setProviderStatus = useAppStore((s) => s.setProviderStatus);
+  const availableModels = useAppStore((s) => s.availableModels);
+
+  const [step, setStep] = useState(0);
+  const [checkingKey, setCheckingKey] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
+  const [aiNameDraft, setAiNameDraft] = useState(settings.desktop.assistantName || 'Nameless');
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+
+  useEffect(() => {
+    const syncVoices = () => setVoices(getAvailableVoices());
+    syncVoices();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = syncVoices;
+    }
+  }, []);
+
+  const handleVerifyConnection = async () => {
+    setCheckingKey(true);
+    setVerifyFeedback(null);
+    try {
+      const status = await fetchProviderStatus();
+      setProviderStatus(status);
+      if (status.openrouter.configured) {
+        setVerifyFeedback('OpenRouter credential verified securely on the backend.');
+      } else if (status.ollama.reachable) {
+        setVerifyFeedback('OpenRouter key not detected yet, but local Ollama is online and ready.');
+      } else {
+        setVerifyFeedback(
+          'OPENROUTER_API_KEY is not set in Environment Secrets yet. You can add it now or continue with desktop automation & Ollama.',
+        );
+      }
+    } catch {
+      setVerifyFeedback('Unable to reach local desktop backend. Make sure the service is running.');
+    } finally {
+      setCheckingKey(false);
+    }
+  };
+
+  const applyAssistantName = (raw: string) => {
+    const cleaned = raw.trim().slice(0, 28) || 'Nameless';
+    setAiNameDraft(raw.slice(0, 28));
+    updateSettings((p) => ({
+      ...p,
+      desktop: { ...p.desktop, assistantName: cleaned },
+      voice: { ...p.voice, wakePhrase: `Hey ${cleaned}` },
+    }));
+  };
+
+  const handleTestVoice = () => {
+    const name = aiNameDraft.trim() || 'Nameless';
+    voiceEngine.cancelSpeech();
+    voiceEngine.speak(`Hello. I am ${name}, your desktop voice assistant.`, {
+      voiceName: settings.voice.voiceName,
+      rate: settings.voice.rate,
+      pitch: settings.voice.pitch,
+    });
+  };
+
+  const handleFinishSetup = () => {
+    const finalName = aiNameDraft.trim().slice(0, 28) || 'Nameless';
+    updateSettings((p) => ({
+      ...p,
+      desktop: {
+        ...p.desktop,
+        assistantName: finalName,
+        onboardingCompleted: true,
+      },
+      voice: {
+        ...p.voice,
+        wakePhrase: p.voice.wakePhrase.trim() || `Hey ${finalName}`,
+      },
+    }));
+  };
+
+  const openrouterModels =
+    availableModels.openrouter.length > 0
+      ? availableModels.openrouter
+      : [
+          { id: 'openai/gpt-4o-mini', name: 'GPT-4o Mini', provider: 'openrouter' as const },
+          {
+            id: 'anthropic/claude-3.5-sonnet',
+            name: 'Claude 3.5 Sonnet',
+            provider: 'openrouter' as const,
+          },
+          {
+            id: 'meta-llama/llama-3.3-70b-instruct',
+            name: 'Llama 3.3 70B',
+            provider: 'openrouter' as const,
+          },
+        ];
+
+  const openRouterConfigured = Boolean(providerStatus?.openrouter.configured);
+  const ollamaOnline = Boolean(providerStatus?.ollama.reachable);
+  const displayName = aiNameDraft.trim() || 'Nameless';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-canvas)]/95 p-4 backdrop-blur-md">
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        className="flex max-h-[90vh] w-full max-w-[540px] flex-col overflow-hidden rounded-3xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+        style={{ boxShadow: '0 32px 96px var(--orb-shadow)' }}
+      >
+        {/* Top Precision Step Progress Bar */}
+        <div className="border-b border-[var(--border-subtle)] px-6 pt-5 pb-4">
+          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono tracking-[0.12em] uppercase">Nameless Desktop Setup</span>
+            <span className="font-mono tabular-nums">
+              {step + 1} / {TOTAL_STEPS}
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-4 gap-1.5">
+            {Array.from({ length: TOTAL_STEPS }).map((_, idx) => (
+              <div
+                key={idx}
+                className={`h-1 rounded-full transition-colors duration-300 ${
+                  idx <= step ? 'bg-[var(--accent)]' : 'bg-[var(--border-subtle)]'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Step Stage */}
+        <div className="flex-1 overflow-y-auto px-6 py-6">
+          <AnimatePresence mode="wait">
+            {step === 0 && (
+              <motion.div
+                key="step-openrouter"
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-5"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]">
+                    <KeyRound className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h1 className="font-display text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                      Connect OpenRouter AI
+                    </h1>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      One-time verification — saved for your profile so you are never asked again.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Live Server-Side Credential Status */}
+                <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-input)] p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                        {openRouterConfigured ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                        ) : (
+                          <ShieldCheck className="h-4 w-4 text-[var(--accent)]" />
+                        )}
+                        <span>
+                          {openRouterConfigured
+                            ? 'OpenRouter Key Connected'
+                            : 'OpenRouter Key Required for Cloud AI'}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {openRouterConfigured
+                          ? 'Your OPENROUTER_API_KEY is securely stored on the server and never exposed to the browser.'
+                          : 'For security, add OPENROUTER_API_KEY in Environment Secrets (.env) or Windows Credential Manager, then verify below.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleVerifyConnection()}
+                      disabled={checkingKey}
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${checkingKey ? 'animate-spin' : ''}`} />
+                      Verify
+                    </button>
+                  </div>
+
+                  {verifyFeedback && (
+                    <p className="mt-3 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                      {verifyFeedback}
+                    </p>
+                  )}
+                </div>
+
+                {/* Model & Provider Selection */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                      AI Provider
+                    </label>
+                    <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSettings((p) => ({
+                            ...p,
+                            ai: { ...p.ai, provider: 'openrouter' },
+                          }))
+                        }
+                        className={`h-9 rounded-xl border text-xs font-medium transition-colors ${
+                          settings.ai.provider === 'openrouter'
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        OpenRouter
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSettings((p) => ({
+                            ...p,
+                            ai: { ...p.ai, provider: 'ollama' },
+                          }))
+                        }
+                        className={`h-9 rounded-xl border text-xs font-medium transition-colors ${
+                          settings.ai.provider === 'ollama'
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        Ollama {ollamaOnline ? '(Live)' : '(Local)'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                      Default Model
+                    </label>
+                    <select
+                      value={settings.ai.openrouterModel}
+                      onChange={(e) =>
+                        updateSettings((p) => ({
+                          ...p,
+                          ai: { ...p.ai, openrouterModel: e.target.value },
+                        }))
+                      }
+                      className="mt-1.5 h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                    >
+                      {openrouterModels.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 1 && (
+              <motion.div
+                key="step-name"
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-5"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h1 className="font-display text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                      Name Your AI
+                    </h1>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Give your voice companion an identity and custom wake phrase.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Assistant Name
+                  </label>
+                  <input
+                    type="text"
+                    value={aiNameDraft}
+                    onChange={(e) => applyAssistantName(e.target.value)}
+                    placeholder="Enter a name (e.g., Nova, Atlas, Nameless)"
+                    className="mt-2 h-11 w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-input)] px-4 font-display text-base font-medium text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                    <span>Wake phrase updates automatically:</span>
+                    <span className="font-mono text-[var(--text-primary)]">
+                      &ldquo;Hey {displayName}&rdquo;
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs font-medium text-[var(--text-secondary)]">
+                    Quick Suggestions
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {NAME_SUGGESTIONS.map((name) => {
+                      const active = displayName.toLowerCase() === name.toLowerCase();
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => applyAssistantName(name)}
+                          className={`h-9 rounded-xl border text-xs font-medium transition-colors ${
+                            active
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 2 && (
+              <motion.div
+                key="step-theme"
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]">
+                    <Palette className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h1 className="font-display text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                      Choose Your Finish
+                    </h1>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Pick from 10 curated dark and light themes — previews live immediately.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  {THEME_CATALOG.map((themeItem) => {
+                    const selected = settings.desktop.theme === themeItem.id;
+                    return (
+                      <button
+                        key={themeItem.id}
+                        type="button"
+                        onClick={() =>
+                          updateSettings((p) => ({
+                            ...p,
+                            desktop: { ...p.desktop, theme: themeItem.id },
+                          }))
+                        }
+                        className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 text-left transition-all ${
+                          selected
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-input)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                            <span className="truncate">{themeItem.name}</span>
+                            {selected && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />}
+                          </div>
+                          <div className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
+                            {themeItem.tagline}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span
+                            className="h-4 w-4 rounded-full border border-white/15"
+                            style={{ backgroundColor: themeItem.canvasHex }}
+                          />
+                          <span
+                            className="h-4 w-4 rounded-full border border-white/15"
+                            style={{ backgroundColor: themeItem.accentHex }}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+
+            {step === 3 && (
+              <motion.div
+                key="step-ready"
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-5"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]">
+                    <Cpu className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h1 className="font-display text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                      Voice, Automation &amp; Away Mode
+                    </h1>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Fine-tune {displayName}&apos;s voice and enable Away PC monitoring.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Voice Picker + Test */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Voice Output
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={settings.voice.voiceName}
+                      onChange={(e) =>
+                        updateSettings((p) => ({
+                          ...p,
+                          voice: { ...p.voice, voiceName: e.target.value },
+                        }))
+                      }
+                      className="h-10 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                    >
+                      <option value="">System Default Voice</option>
+                      {voices.map((v) => (
+                        <option key={v.name} value={v.name}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleTestVoice}
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-xs font-medium text-[var(--text-primary)]"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                      Test
+                    </button>
+                  </div>
+                </div>
+
+                {/* Away Monitor Opt-In */}
+                <label className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                      <Eye className="h-4 w-4 text-[var(--accent)]" />
+                      <span>Away Mode PC Monitoring</span>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                      When you say &ldquo;I&apos;m stepping away&rdquo; or toggle Away Mode,{' '}
+                      {displayName} tracks CPU/memory spikes, focus changes, and workspace file changes, then briefs you on return.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.desktop.awayMonitorEnabled}
+                    onChange={(e) =>
+                      updateSettings((p) => ({
+                        ...p,
+                        desktop: { ...p.desktop, awayMonitorEnabled: e.target.checked },
+                      }))
+                    }
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded"
+                  />
+                </label>
+
+                {/* Ready Capability Summary */}
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-4 text-xs text-[var(--text-secondary)] space-y-1.5">
+                  <div className="font-medium text-[var(--text-primary)]">
+                    Try saying once {displayName} launches:
+                  </div>
+                  <div>&ldquo;Open Chrome and YouTube and search for MacBook&rdquo;</div>
+                  <div>&ldquo;I&apos;m stepping away, monitor my PC&rdquo;</div>
+                  <div>
+                    Press <span className="font-mono text-[var(--text-primary)]">{settings.shortcut.accelerator}</span> anytime to summon or hide the orb.
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Footer Navigation */}
+        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-6 py-4">
+          {step > 0 ? (
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back
+            </button>
+          ) : (
+            <span className="text-[11px] text-[var(--text-muted)]">
+              Saved automatically for this profile
+            </span>
+          )}
+
+          {step < TOTAL_STEPS - 1 ? (
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.min(TOTAL_STEPS - 1, s + 1))}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--btn-primary-bg)] px-4 text-xs font-medium text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
+            >
+              Continue
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleFinishSetup}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--btn-primary-bg)] px-5 text-xs font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
+            >
+              Meet {displayName}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+};

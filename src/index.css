@@ -1,0 +1,298 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* 1. Obsidian Graphite (Default Dark) */
+:root,
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg-canvas: #090b0f;
+  --bg-sidebar: #0d1016;
+  --bg-surface: #12161f;
+  --bg-elevated: #181d28;
+  --bg-input: #0c0f15;
+  --border-subtle: rgba(226, 232, 240, 0.08);
+  --border-strong: rgba(226, 232, 240, 0.16);
+  --text-primary: #f1f5f9;
+  --text-secondary: #9aa5b6;
+  --text-muted: #667085;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.12);
+  --btn-primary-bg: #e2e8f0;
+  --btn-primary-fg: #090b0f;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #2a3140;
+  --orb-core-mid: #131720;
+  --orb-core-bot: #07090d;
+  --orb-shadow: rgba(0, 0, 0, 0.72);
+}
+
+/* 2. Carbon Stealth (Pure Matte OLED Black) */
+[data-theme="carbon"] {
+  color-scheme: dark;
+  --bg-canvas: #050506;
+  --bg-sidebar: #09090b;
+  --bg-surface: #0f1012;
+  --bg-elevated: #18181b;
+  --bg-input: #08080a;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent: #e4e4e7;
+  --accent-soft: rgba(228, 228, 231, 0.12);
+  --btn-primary-bg: #f4f4f5;
+  --btn-primary-fg: #09090b;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #27272a;
+  --orb-core-mid: #121214;
+  --orb-core-bot: #040405;
+  --orb-shadow: rgba(0, 0, 0, 0.88);
+}
+
+/* 3. Arctic Titanium (Architectural Light Silver) */
+[data-theme="titanium"] {
+  color-scheme: light;
+  --bg-canvas: #f3f5f8;
+  --bg-sidebar: #eaedf2;
+  --bg-surface: #ffffff;
+  --bg-elevated: #e5eaf0;
+  --bg-input: #f8fafc;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.11);
+  --btn-primary-bg: #0f172a;
+  --btn-primary-fg: #f8fafc;
+  --btn-primary-hover: #1e293b;
+  --orb-core-top: #334155;
+  --orb-core-mid: #1e293b;
+  --orb-core-bot: #0f172a;
+  --orb-shadow: rgba(15, 23, 42, 0.24);
+}
+
+/* 4. Midnight Cobalt (Deep Marine Steel) */
+[data-theme="cobalt"] {
+  color-scheme: dark;
+  --bg-canvas: #070b14;
+  --bg-sidebar: #0b1120;
+  --bg-surface: #10182b;
+  --bg-elevated: #17233d;
+  --bg-input: #0a101d;
+  --border-subtle: rgba(147, 197, 253, 0.10);
+  --border-strong: rgba(147, 197, 253, 0.22);
+  --text-primary: #eff6ff;
+  --text-secondary: #93a8c7;
+  --text-muted: #647aa0;
+  --accent: #60a5fa;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --btn-primary-bg: #dbeafe;
+  --btn-primary-fg: #070b14;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #1e3a5f;
+  --orb-core-mid: #111f38;
+  --orb-core-bot: #060a14;
+  --orb-shadow: rgba(0, 6, 20, 0.8);
+}
+
+/* 5. Emerald Terminal (Precision Instrument Green) */
+[data-theme="emerald"] {
+  color-scheme: dark;
+  --bg-canvas: #070c0a;
+  --bg-sidebar: #0b120f;
+  --bg-surface: #101915;
+  --bg-elevated: #17241e;
+  --bg-input: #09100d;
+  --border-subtle: rgba(110, 231, 183, 0.10);
+  --border-strong: rgba(110, 231, 183, 0.22);
+  --text-primary: #ecfdf5;
+  --text-secondary: #8fb2a3;
+  --text-muted: #5d7d6f;
+  --accent: #34d399;
+  --accent-soft: rgba(52, 211, 153, 0.13);
+  --btn-primary-bg: #d1fae5;
+  --btn-primary-fg: #06100c;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #1d3b30;
+  --orb-core-mid: #10201a;
+  --orb-core-bot: #050a08;
+  --orb-shadow: rgba(0, 12, 8, 0.8);
+}
+
+/* 6. Amber Telemetry (Tungsten Avionics Dark) */
+[data-theme="amber"] {
+  color-scheme: dark;
+  --bg-canvas: #0c0a08;
+  --bg-sidebar: #120f0c;
+  --bg-surface: #181410;
+  --bg-elevated: #231d17;
+  --bg-input: #100d0a;
+  --border-subtle: rgba(251, 191, 36, 0.11);
+  --border-strong: rgba(251, 191, 36, 0.24);
+  --text-primary: #fef9f0;
+  --text-secondary: #b5a692;
+  --text-muted: #827463;
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --btn-primary-bg: #fef3c7;
+  --btn-primary-fg: #120f0c;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #3d2e1c;
+  --orb-core-mid: #1f1811;
+  --orb-core-bot: #0b0806;
+  --orb-shadow: rgba(12, 8, 4, 0.82);
+}
+
+/* 7. Crimson Ops (Basalt Tactical Dark) */
+[data-theme="crimson"] {
+  color-scheme: dark;
+  --bg-canvas: #0c0809;
+  --bg-sidebar: #130c0e;
+  --bg-surface: #191012;
+  --bg-elevated: #24161a;
+  --bg-input: #100a0c;
+  --border-subtle: rgba(248, 113, 113, 0.11);
+  --border-strong: rgba(248, 113, 113, 0.24);
+  --text-primary: #fef2f2;
+  --text-secondary: #b89c9f;
+  --text-muted: #846a6d;
+  --accent: #f87171;
+  --accent-soft: rgba(248, 113, 113, 0.14);
+  --btn-primary-bg: #fee2e2;
+  --btn-primary-fg: #130c0e;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #3f1d22;
+  --orb-core-mid: #201013;
+  --orb-core-bot: #0a0607;
+  --orb-shadow: rgba(15, 4, 6, 0.82);
+}
+
+/* 8. Nordic Frost (Glacial Slate) */
+[data-theme="nordic"] {
+  color-scheme: dark;
+  --bg-canvas: #0f141c;
+  --bg-sidebar: #141a24;
+  --bg-surface: #19212e;
+  --bg-elevated: #222c3c;
+  --bg-input: #121821;
+  --border-subtle: rgba(186, 230, 253, 0.10);
+  --border-strong: rgba(186, 230, 253, 0.20);
+  --text-primary: #eceff4;
+  --text-secondary: #9fb0c4;
+  --text-muted: #6e7f96;
+  --accent: #7dd3fc;
+  --accent-soft: rgba(125, 211, 252, 0.14);
+  --btn-primary-bg: #e0f2fe;
+  --btn-primary-fg: #0f141c;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #2c3c52;
+  --orb-core-mid: #1a2433;
+  --orb-core-bot: #0c1118;
+  --orb-shadow: rgba(6, 12, 20, 0.72);
+}
+
+/* 9. Sandstone Studio (Architectural Warm Light) */
+[data-theme="sandstone"] {
+  color-scheme: light;
+  --bg-canvas: #f5f2ec;
+  --bg-sidebar: #ece7de;
+  --bg-surface: #fdfcf9;
+  --bg-elevated: #e5dfd4;
+  --bg-input: #f8f6f1;
+  --border-subtle: rgba(41, 37, 36, 0.10);
+  --border-strong: rgba(41, 37, 36, 0.20);
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #78716c;
+  --accent: #b45309;
+  --accent-soft: rgba(180, 83, 9, 0.11);
+  --btn-primary-bg: #1c1917;
+  --btn-primary-fg: #fafaf9;
+  --btn-primary-hover: #292524;
+  --orb-core-top: #44403c;
+  --orb-core-mid: #292524;
+  --orb-core-bot: #1c1917;
+  --orb-shadow: rgba(28, 25, 23, 0.22);
+}
+
+/* 10. Bronze Monolith (Matte Espresso & Brushed Bronze) */
+[data-theme="bronze"] {
+  color-scheme: dark;
+  --bg-canvas: #0b0908;
+  --bg-sidebar: #120f0d;
+  --bg-surface: #181411;
+  --bg-elevated: #241e19;
+  --bg-input: #100d0b;
+  --border-subtle: rgba(214, 180, 140, 0.11);
+  --border-strong: rgba(214, 180, 140, 0.22);
+  --text-primary: #f7f3ee;
+  --text-secondary: #b0a396;
+  --text-muted: #7d7065;
+  --accent: #d6b48c;
+  --accent-soft: rgba(214, 180, 140, 0.14);
+  --btn-primary-bg: #ede2d4;
+  --btn-primary-fg: #120f0d;
+  --btn-primary-hover: #ffffff;
+  --orb-core-top: #3d3228;
+  --orb-core-mid: #201a15;
+  --orb-core-bot: #0a0807;
+  --orb-shadow: rgba(10, 7, 5, 0.82);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+
+body.orb-window-transparent {
+  background: transparent !important;
+  overflow: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

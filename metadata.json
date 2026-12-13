@@ -1,0 +1,6 @@
+{
+  "name": "Nameless Desktop",
+  "description": "A Windows desktop AI companion, voice assistant, and secure computer automation workspace by Nameless Labs.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
