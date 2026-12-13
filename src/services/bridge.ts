@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getOpenAIToolSchemas } from './toolCatalog.ts';
 import type {
   AIProviderId,
   ModelOption,
@@ -105,6 +107,43 @@ export async function streamChat(params: StreamChatParams): Promise<{
   provider: AIProviderId;
   model: string;
 }> {
+  if (isTauriRuntime()) {
+    const requestId = crypto.randomUUID();
+    const unlistenDelta = await listen<{
+      request_id: string; delta: string; done: boolean; provider: AIProviderId; model: string; error?: string | null;
+    }>('nameless://ai-stream', (event) => {
+      const payload = event.payload;
+      if (payload.request_id !== requestId || !payload.delta) return;
+      params.onDelta(payload.delta, { provider: payload.provider, model: payload.model });
+    });
+    const unlistenTools = await listen<{ request_id: string; toolCalls: Array<{ id: string; name: ToolName; args: Record<string, unknown> }> }>(
+      'nameless://ai-tool-calls',
+      (event) => {
+        if (event.payload.request_id === requestId) params.onToolCalls?.(event.payload.toolCalls);
+      },
+    );
+    try {
+      const fullText = await invoke<string>('stream_ai_chat', {
+        request: {
+          request_id: requestId,
+          provider: params.provider,
+          model: params.model,
+          messages: params.messages,
+          temperature: params.temperature,
+          timeout_seconds: params.timeoutSeconds,
+          max_retries: params.maxRetries,
+          fallback_to_ollama: params.fallbackToOllama,
+          ollama_model: params.ollamaModel,
+          ollama_base_url: 'http://127.0.0.1:11434',
+          tools: params.enableTools ? getOpenAIToolSchemas() : [],
+        },
+      });
+      return { fullText, provider: params.provider, model: params.model };
+    } finally {
+      unlistenDelta();
+      unlistenTools();
+    }
+  }
   const response = await fetch('/api/ai/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
