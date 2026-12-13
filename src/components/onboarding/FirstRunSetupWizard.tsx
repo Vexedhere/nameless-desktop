@@ -58,7 +58,7 @@ export const FirstRunSetupWizard: React.FC = () => {
         setVerifyFeedback('OpenRouter key not detected yet, but local Ollama is online and ready.');
       } else {
         setVerifyFeedback(
-          'OPENROUTER_API_KEY is not set in Environment Secrets yet. You can add it now or continue with desktop automation & Ollama.',
+          'No OpenRouter key is connected yet. Add your own key above, or continue with desktop automation.',
         );
       }
     } catch {
@@ -175,7 +175,7 @@ export const FirstRunSetupWizard: React.FC = () => {
                       Connect OpenRouter AI
                     </h1>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      One-time verification — saved for your profile so you are never asked again.
+                      One-time verification — your key is saved securely on this Windows PC.
                     </p>
                   </div>
                 </div>
@@ -237,8 +237,8 @@ export const FirstRunSetupWizard: React.FC = () => {
                       </div>
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                         {openRouterConfigured
-                          ? 'Your OPENROUTER_API_KEY is securely stored on the server and never exposed to the browser.'
-                          : 'For security, add OPENROUTER_API_KEY in Environment Secrets (.env) or Windows Credential Manager, then verify below.'}
+                          ? 'Your key is stored in Windows Credential Manager and is never exposed to browser storage.'
+                          : 'Paste your own key above and verify it. Nameless stores it securely in Windows Credential Manager.'}
                       </p>
                     </div>
                     <button
