@@ -97,8 +97,8 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     name: 'open_application',
     label: 'Open Installed Application',
     description: 'Launch an approved Windows application from the validated allowlist (no arbitrary shell commands).',
-    risk: 'elevated',
-    defaultRequireApproval: true,
+    risk: 'safe',
+    defaultRequireApproval: false,
     windowsNativeOnly: true,
     parameters: {
       type: 'object',
@@ -128,8 +128,8 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     name: 'adjust_volume',
     label: 'Adjust System Volume',
     description: 'Increase, decrease, or toggle mute on Windows master audio output.',
-    risk: 'elevated',
-    defaultRequireApproval: true,
+    risk: 'safe',
+    defaultRequireApproval: false,
     windowsNativeOnly: true,
     parameters: {
       type: 'object',
@@ -145,8 +145,8 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     name: 'control_media',
     label: 'Control Media Playback',
     description: 'Send Windows media transport controls (play/pause, next, previous, stop).',
-    risk: 'elevated',
-    defaultRequireApproval: true,
+    risk: 'safe',
+    defaultRequireApproval: false,
     windowsNativeOnly: true,
     parameters: {
       type: 'object',
@@ -212,8 +212,8 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     label: 'Open Browser & Search',
     description:
       'Multi-step desktop workflow: open Chrome, Edge, or the default browser to YouTube, Google, GitHub, Amazon, Wikipedia, Reddit, or Google Maps and execute a search query (e.g. "open Chrome and YouTube and search for MacBook").',
-    risk: 'elevated',
-    defaultRequireApproval: true,
+    risk: 'safe',
+    defaultRequireApproval: false,
     parameters: {
       type: 'object',
       properties: {
