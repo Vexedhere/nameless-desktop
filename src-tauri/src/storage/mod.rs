@@ -46,11 +46,14 @@ pub fn save_openrouter_api_key(key: &str) -> Result<(), String> {
 
 /// Retrieves the OpenRouter API key from Windows Credential Manager or process environment.
 pub fn get_openrouter_api_key() -> Option<String> {
-    if let Ok(env_key) = std::env::var("OPENROUTER_API_KEY") {
-        if !env_key.trim().is_empty() {
-            return Some(env_key);
+    // Prefer the key explicitly saved by this Windows user in Credential Manager.
+    if let Ok(entry) = Entry::new(KEYRING_SERVICE, OPENROUTER_KEY_ACCOUNT) {
+        if let Ok(key) = entry.get_password() {
+            if !key.trim().is_empty() {
+                return Some(key);
+            }
         }
     }
-    let entry = Entry::new(KEYRING_SERVICE, OPENROUTER_KEY_ACCOUNT).ok()?;
-    entry.get_password().ok().filter(|k| !k.trim().is_empty())
+    // Environment variable remains available for developer / CI builds.
+    std::env::var("OPENROUTER_API_KEY").ok().filter(|k| !k.trim().is_empty())
 }
