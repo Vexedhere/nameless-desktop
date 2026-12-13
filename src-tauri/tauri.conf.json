@@ -49,7 +49,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "publisher": "Nameless Labs",
     "copyright": "Copyright © 2026 Nameless Labs",
     "shortDescription": "Voice-first Windows AI assistant and floating desktop orb",
@@ -62,7 +65,10 @@
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
       }
-    }
+    },
+    "icon": [
+      "icons/icon.ico"
+    ]
   },
   "plugins": {
     "updater": {
