@@ -18,6 +18,21 @@ export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__);
 }
 
+export async function saveOpenRouterKey(apiKey: string): Promise<void> {
+  if (!isTauriRuntime()) throw new Error('Secure API-key storage is available in the installed Windows desktop app.');
+  await invoke('store_openrouter_key', { apiKey });
+}
+
+export async function testOpenRouterKey(apiKey: string): Promise<{ valid: boolean; message: string }> {
+  if (!isTauriRuntime()) throw new Error('Key verification requires the installed Windows desktop app.');
+  return await invoke<{ valid: boolean; message: string }>('test_openrouter_key', { apiKey });
+}
+
+export async function removeOpenRouterKey(): Promise<void> {
+  if (!isTauriRuntime()) throw new Error('Key removal requires the installed Windows desktop app.');
+  await invoke('store_openrouter_key', { apiKey: '' });
+}
+
 export async function fetchProviderStatus(): Promise<ProviderStatus> {
   if (isTauriRuntime()) {
     try {
@@ -54,6 +69,14 @@ export async function fetchAvailableModels(): Promise<{
   openrouter: ModelOption[];
   ollama: ModelOption[];
 }> {
+  if (isTauriRuntime()) {
+    try {
+      const openrouter = await invoke<ModelOption[]>('get_openrouter_models');
+      return { openrouter, ollama: [] };
+    } catch {
+      return { openrouter: [], ollama: [] };
+    }
+  }
   const res = await fetch('/api/ai/models');
   if (!res.ok) {
     return { openrouter: [], ollama: [] };
