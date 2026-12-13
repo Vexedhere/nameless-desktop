@@ -5,6 +5,12 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing GitHub release tag to attach Windows installers to"
+        required: true
+        default: "V1.0"
+        type: string
 
 permissions:
   contents: write
@@ -44,8 +50,8 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
-          tagName: v__VERSION__
-          releaseName: "Nameless Desktop v__VERSION__"
-          releaseBody: "Windows 10/11 NSIS and MSI installers for Nameless Desktop by Nameless Labs."
+          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          releaseName: "Nameless Desktop ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}"
+          releaseBody: "Windows 10/11 NSIS (.exe) and MSI installers for Nameless Desktop by Nameless Labs."
           releaseDraft: false
           prerelease: false
