@@ -12,19 +12,17 @@
 - **Personal Memory & Workspace**: Strict separation between temporary conversation history and user-approved persistent memories, plus Conversations, Authorized Files, Tasks & Reminders, Documents, and Activity History audit logs.
 - **Windows Desktop Lifecycle**: System tray menu, minimize-to-tray, Start with Windows (`tauri-plugin-autostart`), native notifications, NSIS/MSI bundling, and GitHub Releases updater workflow.
 
-## Environment Variables
+## OpenRouter setup (Bring Your Own Key)
 
-Copy `.env.example` to `.env` and configure only what you need:
+On first launch, paste your own OpenRouter API key in the setup wizard, or open **Settings → OpenRouter & Models** later. Nameless verifies the key with OpenRouter and stores it in the current Windows user's Credential Manager. The key is never written to localStorage, frontend settings, or the repository.
 
+Create a key at [OpenRouter API Keys](https://openrouter.ai/keys). You control your OpenRouter account, model access, and usage costs. Nameless does not provide free model credits.
+
+For developer builds only, `.env` may optionally contain `OPENROUTER_API_KEY` and `OPENROUTER_DEFAULT_MODEL`. A key saved through the app takes priority over the environment variable.
+
+Optional local fallback:
 ```env
-# Required for live OpenRouter cloud models (kept strictly server-side / in Windows Credential Manager)
-OPENROUTER_API_KEY="sk-or-v1-..."
-OPENROUTER_DEFAULT_MODEL="openai/gpt-4o-mini"
-
-# Optional local fallback
 OLLAMA_BASE_URL="http://127.0.0.1:11434"
-
-# Optional Supabase Auth & Cloud Sync (leave blank to use Local Guest Mode)
 VITE_SUPABASE_URL=""
 VITE_SUPABASE_ANON_KEY=""
 ```
