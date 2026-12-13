@@ -209,6 +209,8 @@ pub fn run() {
             commands::stream_ai_chat,
             commands::store_openrouter_key,
             commands::has_openrouter_key,
+            commands::test_openrouter_key,
+            commands::get_openrouter_models,
             commands::send_native_notification,
             commands::check_audio_devices,
         ])
