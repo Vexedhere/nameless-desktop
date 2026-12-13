@@ -14,7 +14,7 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react';
-import { fetchProviderStatus } from '../../services/bridge.ts';
+import { fetchProviderStatus, fetchAvailableModels, saveOpenRouterKey, testOpenRouterKey } from '../../services/bridge.ts';
 import { THEME_CATALOG } from '../../services/themes.ts';
 import { getAvailableVoices, voiceEngine } from '../../services/voiceEngine.ts';
 import { useAppStore } from '../../stores/useAppStore.ts';
@@ -33,6 +33,8 @@ export const FirstRunSetupWizard: React.FC = () => {
   const [step, setStep] = useState(0);
   const [checkingKey, setCheckingKey] = useState(false);
   const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
+  const [apiKeyDraft, setApiKeyDraft] = useState('');
+  const [savingKey, setSavingKey] = useState(false);
   const [aiNameDraft, setAiNameDraft] = useState(settings.desktop.assistantName || 'Nameless');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
@@ -175,6 +177,45 @@ export const FirstRunSetupWizard: React.FC = () => {
                     <p className="text-xs text-[var(--text-secondary)]">
                       One-time verification — saved for your profile so you are never asked again.
                     </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-input)] p-4">
+                  <label className="block text-xs font-medium text-[var(--text-primary)]">Paste your OpenRouter API key</label>
+                  <input
+                    type="password"
+                    value={apiKeyDraft}
+                    onChange={(e) => setApiKeyDraft(e.target.value)}
+                    placeholder="sk-or-v1-…"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 font-mono text-xs text-[var(--text-primary)]"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={savingKey || !apiKeyDraft.trim()}
+                      onClick={async () => {
+                        setSavingKey(true); setVerifyFeedback(null);
+                        try {
+                          const verified = await testOpenRouterKey(apiKeyDraft.trim());
+                          await saveOpenRouterKey(apiKeyDraft.trim());
+                          setApiKeyDraft('');
+                          setProviderStatus(await fetchProviderStatus());
+                          const models = await fetchAvailableModels();
+                          useAppStore.getState().setAvailableModels(models);
+                          setVerifyFeedback(verified.message + ' Key saved securely on this PC.');
+                        } catch (error) {
+                          setVerifyFeedback(error instanceof Error ? error.message : 'Could not verify this key.');
+                        } finally { setSavingKey(false); }
+                      }}
+                      className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+                    >
+                      {savingKey ? 'Verifying…' : 'Verify & save key'}
+                    </button>
+                    <button type="button" onClick={() => void window.open('https://openrouter.ai/keys', '_blank', 'noopener,noreferrer')} className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                      Get a key ↗
+                    </button>
                   </div>
                 </div>
 
