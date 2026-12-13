@@ -22,6 +22,7 @@ pub struct StreamChatRequest {
     pub fallback_to_ollama: Option<bool>,
     pub ollama_model: Option<String>,
     pub ollama_base_url: Option<String>,
+    pub tools: Option<Vec<serde_json::Value>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -93,12 +94,18 @@ async fn stream_openrouter_once(
     req: &StreamChatRequest,
     api_key: &str,
 ) -> Result<String, String> {
-    let payload = serde_json::json!({
+    let mut payload = serde_json::json!({
         "model": req.model,
         "messages": req.messages,
         "temperature": req.temperature.unwrap_or(0.6),
         "stream": true,
     });
+    if let Some(tools) = &req.tools {
+        if !tools.is_empty() {
+            payload["tools"] = serde_json::Value::Array(tools.clone());
+            payload["tool_choice"] = serde_json::Value::String("auto".to_string());
+        }
+    }
 
     let response = client
         .post("https://openrouter.ai/api/v1/chat/completions")
@@ -119,6 +126,7 @@ async fn stream_openrouter_once(
     let mut stream = response.bytes_stream();
     let mut buffer = String::new();
     let mut full_text = String::new();
+    let mut tool_fragments: std::collections::BTreeMap<usize, serde_json::Value> = std::collections::BTreeMap::new();
 
     while let Some(chunk) = stream.next().await {
         let bytes = chunk.map_err(|e| format!("Stream read error: {}", e))?;
@@ -133,6 +141,21 @@ async fn stream_openrouter_once(
             }
             let data = line.trim_start_matches("data:").trim();
             if data == "[DONE]" {
+                if !tool_fragments.is_empty() {
+                    let mut calls = Vec::new();
+                    for (_index, fragment) in tool_fragments {
+                        let id = fragment["id"].as_str().unwrap_or("tool-call").to_string();
+                        let name = fragment["function"]["name"].as_str().unwrap_or("").to_string();
+                        let raw_args = fragment["function"]["arguments"].as_str().unwrap_or("{}");
+                        if let Ok(args) = serde_json::from_str::<serde_json::Value>(raw_args) {
+                            calls.push(serde_json::json!({ "id": id, "name": name, "args": args }));
+                        }
+                    }
+                    let _ = app.emit("nameless://ai-tool-calls", serde_json::json!({
+                        "request_id": req.request_id,
+                        "toolCalls": calls
+                    }));
+                }
                 let _ = app.emit(
                     "nameless://ai-stream",
                     StreamDeltaEvent {
@@ -161,6 +184,23 @@ async fn stream_openrouter_once(
                             error: None,
                         },
                     );
+                }
+                if let Some(parts) = json["choices"][0]["delta"]["tool_calls"].as_array() {
+                    for part in parts {
+                        let index = part["index"].as_u64().unwrap_or(0) as usize;
+                        let entry = tool_fragments.entry(index).or_insert_with(|| serde_json::json!({
+                            "id": "", "function": { "name": "", "arguments": "" }
+                        }));
+                        if let Some(id) = part["id"].as_str() { entry["id"] = serde_json::Value::String(id.to_string()); }
+                        if let Some(name) = part["function"]["name"].as_str() {
+                            let current = entry["function"]["name"].as_str().unwrap_or("").to_string();
+                            entry["function"]["name"] = serde_json::Value::String(format!("{}{}", current, name));
+                        }
+                        if let Some(args) = part["function"]["arguments"].as_str() {
+                            let current = entry["function"]["arguments"].as_str().unwrap_or("").to_string();
+                            entry["function"]["arguments"] = serde_json::Value::String(format!("{}{}", current, args));
+                        }
+                    }
                 }
             }
         }

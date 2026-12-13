@@ -12,7 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import {
+  fetchAvailableModels,
   fetchProviderStatus,
+  removeOpenRouterKey,
+  saveOpenRouterKey,
+  testOpenRouterKey,
   setNativeAutostart,
   setNativeDesktopPreferences,
   updateNativeShortcut,
@@ -58,6 +62,10 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [recordingKey, setRecordingKey] = useState(false);
   const [shortcutMsg, setShortcutMsg] = useState<string | null>(null);
+  const [apiKeyDraft, setApiKeyDraft] = useState('');
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyFeedback, setKeyFeedback] = useState<string | null>(null);
+  const [showApiKey, setShowApiKey] = useState(false);
 
   useEffect(() => {
     const syncVoices = () => setVoices(getAvailableVoices());
@@ -317,22 +325,80 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
 
         {tab === 'ai' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-3.5 text-xs">
-              <div>
-                <div className="font-medium text-[var(--text-primary)]">OpenRouter Server Credential</div>
-                <div className="mt-0.5 text-[var(--text-secondary)]">
-                  {providerStatus?.openrouter.configured
-                    ? 'OPENROUTER_API_KEY is configured securely on the backend.'
-                    : 'Set OPENROUTER_API_KEY in server environment secrets or Windows Credential Manager.'}
+            <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="font-medium text-[var(--text-primary)]">Your OpenRouter API key</div>
+                  <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    Stored in Windows Credential Manager. Never saved in browser storage or sent to Nameless Labs.
+                  </div>
                 </div>
+                <span className={`rounded-full px-2 py-1 text-[10px] ${providerStatus?.openrouter.configured ? 'bg-emerald-500/10 text-emerald-400' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
+                  {providerStatus?.openrouter.configured ? 'Connected' : 'Not connected'}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => void fetchProviderStatus().then(setProviderStatus)}
-                className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs text-[var(--text-primary)] whitespace-nowrap shrink-0"
-              >
-                Re-check
-              </button>
+              <div className="flex gap-2">
+                <input
+                  type={showApiKey ? 'text' : 'password'}
+                  value={apiKeyDraft}
+                  onChange={(e) => setApiKeyDraft(e.target.value)}
+                  placeholder="sk-or-v1-…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 font-mono text-xs text-[var(--text-primary)]"
+                />
+                <button type="button" onClick={() => setShowApiKey((v) => !v)} className="rounded-lg border border-[var(--border-strong)] px-3 text-xs text-[var(--text-secondary)]">
+                  {showApiKey ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={keyBusy || !apiKeyDraft.trim()}
+                  onClick={async () => {
+                    setKeyBusy(true); setKeyFeedback(null);
+                    try {
+                      const verified = await testOpenRouterKey(apiKeyDraft.trim());
+                      await saveOpenRouterKey(apiKeyDraft.trim());
+                      setApiKeyDraft('');
+                      setShowApiKey(false);
+                      const status = await fetchProviderStatus();
+                      setProviderStatus(status);
+                      const models = await fetchAvailableModels();
+                      useAppStore.getState().setAvailableModels(models);
+                      setKeyFeedback(verified.message + ' Your key is saved securely.');
+                    } catch (error) {
+                      setKeyFeedback(error instanceof Error ? error.message : 'Could not save this key.');
+                    } finally { setKeyBusy(false); }
+                  }}
+                  className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+                >
+                  {keyBusy ? 'Verifying…' : 'Verify & Save'}
+                </button>
+                <button type="button" onClick={() => void window.open('https://openrouter.ai/keys', '_blank', 'noopener,noreferrer')} className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                  Get an API key ↗
+                </button>
+                {providerStatus?.openrouter.configured && (
+                  <button
+                    type="button"
+                    disabled={keyBusy}
+                    onClick={async () => {
+                      setKeyBusy(true); setKeyFeedback(null);
+                      try {
+                        await removeOpenRouterKey();
+                        setProviderStatus(await fetchProviderStatus());
+                        setKeyFeedback('OpenRouter key removed from Windows Credential Manager.');
+                      } catch (error) {
+                        setKeyFeedback(error instanceof Error ? error.message : 'Could not remove key.');
+                      } finally { setKeyBusy(false); }
+                    }}
+                    className="rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-400 disabled:opacity-40"
+                  >
+                    Remove key
+                  </button>
+                )}
+              </div>
+              {keyFeedback && <p role="status" className="text-[11px] text-[var(--text-secondary)]">{keyFeedback}</p>}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

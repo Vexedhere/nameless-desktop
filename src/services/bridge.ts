@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getOpenAIToolSchemas } from './toolCatalog.ts';
 import type {
   AIProviderId,
   ModelOption,
@@ -16,6 +18,21 @@ declare global {
 
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__);
+}
+
+export async function saveOpenRouterKey(apiKey: string): Promise<void> {
+  if (!isTauriRuntime()) throw new Error('Secure API-key storage is available in the installed Windows desktop app.');
+  await invoke('store_openrouter_key', { apiKey });
+}
+
+export async function testOpenRouterKey(apiKey: string): Promise<{ valid: boolean; message: string }> {
+  if (!isTauriRuntime()) throw new Error('Key verification requires the installed Windows desktop app.');
+  return await invoke<{ valid: boolean; message: string }>('test_openrouter_key', { apiKey });
+}
+
+export async function removeOpenRouterKey(): Promise<void> {
+  if (!isTauriRuntime()) throw new Error('Key removal requires the installed Windows desktop app.');
+  await invoke('store_openrouter_key', { apiKey: '' });
 }
 
 export async function fetchProviderStatus(): Promise<ProviderStatus> {
@@ -54,6 +71,14 @@ export async function fetchAvailableModels(): Promise<{
   openrouter: ModelOption[];
   ollama: ModelOption[];
 }> {
+  if (isTauriRuntime()) {
+    try {
+      const openrouter = await invoke<ModelOption[]>('get_openrouter_models');
+      return { openrouter, ollama: [] };
+    } catch {
+      return { openrouter: [], ollama: [] };
+    }
+  }
   const res = await fetch('/api/ai/models');
   if (!res.ok) {
     return { openrouter: [], ollama: [] };
@@ -82,6 +107,43 @@ export async function streamChat(params: StreamChatParams): Promise<{
   provider: AIProviderId;
   model: string;
 }> {
+  if (isTauriRuntime()) {
+    const requestId = crypto.randomUUID();
+    const unlistenDelta = await listen<{
+      request_id: string; delta: string; done: boolean; provider: AIProviderId; model: string; error?: string | null;
+    }>('nameless://ai-stream', (event) => {
+      const payload = event.payload;
+      if (payload.request_id !== requestId || !payload.delta) return;
+      params.onDelta(payload.delta, { provider: payload.provider, model: payload.model });
+    });
+    const unlistenTools = await listen<{ request_id: string; toolCalls: Array<{ id: string; name: ToolName; args: Record<string, unknown> }> }>(
+      'nameless://ai-tool-calls',
+      (event) => {
+        if (event.payload.request_id === requestId) params.onToolCalls?.(event.payload.toolCalls);
+      },
+    );
+    try {
+      const fullText = await invoke<string>('stream_ai_chat', {
+        request: {
+          request_id: requestId,
+          provider: params.provider,
+          model: params.model,
+          messages: params.messages,
+          temperature: params.temperature,
+          timeout_seconds: params.timeoutSeconds,
+          max_retries: params.maxRetries,
+          fallback_to_ollama: params.fallbackToOllama,
+          ollama_model: params.ollamaModel,
+          ollama_base_url: 'http://127.0.0.1:11434',
+          tools: params.enableTools ? getOpenAIToolSchemas() : [],
+        },
+      });
+      return { fullText, provider: params.provider, model: params.model };
+    } finally {
+      unlistenDelta();
+      unlistenTools();
+    }
+  }
   const response = await fetch('/api/ai/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

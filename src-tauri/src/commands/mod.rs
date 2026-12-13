@@ -188,6 +188,66 @@ pub fn has_openrouter_key() -> bool {
 }
 
 #[tauri::command]
+pub async fn test_openrouter_key(api_key: String) -> Result<serde_json::Value, String> {
+    let key = api_key.trim();
+    if !key.starts_with("sk-or-") || key.len() < 20 {
+        return Err("That does not look like a valid OpenRouter API key.".to_string());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(12))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let response = client
+        .get("https://openrouter.ai/api/v1/auth/key")
+        .bearer_auth(key)
+        .header("X-Title", "Nameless Desktop")
+        .send()
+        .await
+        .map_err(|_| "Could not reach OpenRouter. Check your internet connection.".to_string())?;
+    if !response.status().is_success() {
+        return Err(match response.status().as_u16() {
+            401 | 403 => "OpenRouter rejected this key. Check that it is correct and enabled.".to_string(),
+            429 => "OpenRouter rate-limited verification. Try again shortly.".to_string(),
+            code => format!("OpenRouter verification failed (HTTP {}).", code),
+        });
+    }
+    Ok(serde_json::json!({ "valid": true, "message": "OpenRouter key verified successfully." }))
+}
+
+#[tauri::command]
+pub async fn get_openrouter_models() -> Result<Vec<serde_json::Value>, String> {
+    let key = get_openrouter_api_key().ok_or_else(|| "Add your OpenRouter API key first.".to_string())?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let response = client
+        .get("https://openrouter.ai/api/v1/models")
+        .bearer_auth(key)
+        .header("X-Title", "Nameless Desktop")
+        .send()
+        .await
+        .map_err(|_| "Unable to retrieve models from OpenRouter.".to_string())?;
+    if !response.status().is_success() {
+        return Err(format!("OpenRouter model catalogue returned HTTP {}.", response.status()));
+    }
+    let payload: serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
+    let models = payload["data"].as_array().ok_or_else(|| "OpenRouter returned an unexpected model catalogue.".to_string())?;
+    let mut result: Vec<serde_json::Value> = models.iter().filter_map(|m| {
+        let id = m["id"].as_str()?;
+        let name = m["name"].as_str().unwrap_or(id);
+        Some(serde_json::json!({
+            "id": id,
+            "name": name,
+            "provider": "openrouter",
+            "contextLength": m["context_length"].as_u64()
+        }))
+    }).collect();
+    result.sort_by(|a,b| a["name"].as_str().unwrap_or("").cmp(b["name"].as_str().unwrap_or("")));
+    Ok(result)
+}
+
+#[tauri::command]
 pub fn send_native_notification(app: AppHandle, title: String, body: String) -> Result<(), String> {
     app.notification()
         .builder()
