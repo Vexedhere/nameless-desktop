@@ -9,6 +9,7 @@ import {
   fetchAvailableModels,
   fetchProviderStatus,
   completeNativeSetupAndShowOrb,
+  isNativeSetupComplete,
   hideNativeOrbWindow,
   isTauriRuntime,
   openNativeSettingsWindow,
@@ -94,10 +95,26 @@ export default function App() {
 
   useEffect(() => {
     if (!isStandaloneSettings || !hydrated || !onboardingCompleted || !isTauriRuntime()) return;
-    void completeNativeSetupAndShowOrb().catch((error) => {
-      console.error('Could not launch the orb after setup:', error);
-    });
+    let active = true;
+    void isNativeSetupComplete()
+      .then((completed) => {
+        // Only migrate older installs that predate the native startup marker.
+        // Normal Settings launches must remain open.
+        if (active && !completed) return completeNativeSetupAndShowOrb();
+        return undefined;
+      })
+      .catch((error) => console.error('Could not complete native setup handoff:', error));
+    return () => { active = false; };
   }, [isStandaloneSettings, hydrated, onboardingCompleted]);
+
+  useEffect(() => {
+    if (!isStandaloneOrb) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'nameless_desktop_state_v1') void hydrate();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [isStandaloneOrb, hydrate]);
 
   // Dedicated Tauri 2 minimal settings window (/?window=settings)
   if (isStandaloneSettings) {
