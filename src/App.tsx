@@ -93,7 +93,14 @@ export default function App() {
 
   // Dedicated Tauri 2 minimal settings window (/?window=settings)
   if (isStandaloneSettings) {
-    return <MinimalSettingsWindow standalone />;
+    return (
+      <>
+        <MinimalSettingsWindow standalone />
+        <AnimatePresence>
+          {hydrated && !onboardingCompleted && <FirstRunSetupWizard />}
+        </AnimatePresence>
+      </>
+    );
   }
 
   // Dedicated Tauri 2 transparent always-on-top frameless orb window (/?window=orb)
