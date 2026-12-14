@@ -194,6 +194,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::toggle_orb,
+            commands::show_orb,
             commands::hide_orb,
             commands::open_settings_window,
             commands::quit_app,
@@ -210,6 +211,7 @@ pub fn run() {
             commands::store_openrouter_key,
             commands::has_openrouter_key,
             commands::test_openrouter_key,
+            commands::test_saved_openrouter_key,
             commands::get_openrouter_models,
             commands::send_native_notification,
             commands::check_audio_devices,
