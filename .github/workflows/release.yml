@@ -51,7 +51,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
           tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.1' }}
-          releaseName: "Nameless Desktop ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'V1.2' }}"
+          releaseName: "Nameless Desktop ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.1' }}"
           releaseBody: |
             # Nameless Desktop V1.2.1 — Crystal Orb & Connection Reliability
 
