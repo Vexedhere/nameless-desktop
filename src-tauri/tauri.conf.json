@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Nameless Desktop",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "identifier": "ai.namelesslabs.desktop",
   "build": {
     "beforeDevCommand": "npm run dev:vite",
@@ -24,7 +24,7 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "shadow": false,
-        "visible": true,
+        "visible": false,
         "center": true
       },
       {
@@ -39,7 +39,7 @@
         "decorations": true,
         "transparent": false,
         "backgroundColor": "#090B0F",
-        "visible": false,
+        "visible": true,
         "center": true
       }
     ],
