@@ -30,6 +30,8 @@ export default function App() {
   const hydrate = useAppStore((s) => s.hydrate);
   const hydrated = useAppStore((s) => s.hydrated);
   const orbOpen = useAppStore((s) => s.orbOpen);
+  const missionOrbState = useAppStore((s) => s.orbState);
+  const missionOrbStatus = useAppStore((s) => s.orbStatusText);
   const setOrbOpen = useAppStore((s) => s.setOrbOpen);
   const setProviderStatus = useAppStore((s) => s.setProviderStatus);
   const setAvailableModels = useAppStore((s) => s.setAvailableModels);
@@ -37,7 +39,7 @@ export default function App() {
   const assistantName = useAppStore((s) => s.settings.desktop.assistantName || 'Nameless');
   const onboardingCompleted = useAppStore((s) => s.settings.desktop.onboardingCompleted);
   const shortcut = useAppStore((s) => s.settings.shortcut.accelerator);
-  const orbStateClassName = () => useAppStore.getState().orbState === 'error' ? 'is-error' : useAppStore.getState().orbState === 'thinking' || useAppStore.getState().orbState === 'executing' ? 'is-working' : 'is-ready';
+
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
@@ -154,8 +156,8 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`mission-state-dot ${orbStateClassName()}`} />
-            <span className="text-[10px] uppercase tracking-[0.18em] text-slate-400">{useAppStore.getState().orbStatusText || 'System ready'}</span>
+            <span className={`mission-state-dot ${missionOrbState === 'error' ? 'is-error' : ['thinking', 'executing'].includes(missionOrbState) ? 'is-working' : 'is-ready'}`} />
+            <span className="text-[10px] uppercase tracking-[0.18em] text-slate-400">{missionOrbStatus || 'System ready'}</span>
             <button type="button" onClick={handleOpenSettings} className="mission-header-button">Settings</button>
           </div>
         </header>
