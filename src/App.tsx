@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { CircleDot } from 'lucide-react';
 import { FirstRunSetupWizard } from './components/onboarding/FirstRunSetupWizard.tsx';
 import { VoiceOrb } from './components/orb/VoiceOrb.tsx';
+import { TaskActivityPanel } from './components/orb/TaskActivityPanel.tsx';
 import { MinimalSettingsWindow } from './components/settings/MinimalSettingsWindow.tsx';
 import { useVoiceAssistant } from './hooks/useVoiceAssistant.ts';
 import {
@@ -36,6 +37,7 @@ export default function App() {
   const assistantName = useAppStore((s) => s.settings.desktop.assistantName || 'Nameless');
   const onboardingCompleted = useAppStore((s) => s.settings.desktop.onboardingCompleted);
   const shortcut = useAppStore((s) => s.settings.shortcut.accelerator);
+  const orbStateClassName = () => useAppStore.getState().orbState === 'error' ? 'is-error' : useAppStore.getState().orbState === 'thinking' || useAppStore.getState().orbState === 'executing' ? 'is-working' : 'is-ready';
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
@@ -61,11 +63,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    if (isStandaloneOrb) {
-      document.body.classList.add('orb-window-transparent');
-    } else {
-      document.body.classList.remove('orb-window-transparent');
-    }
+    document.body.classList.remove('orb-window-transparent');
 
     void hydrate();
     void fetchProviderStatus()
@@ -138,21 +136,53 @@ export default function App() {
       );
     }
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-transparent">
-        <VoiceOrb
-          standaloneWindow
-          onToggleMic={toggleVoiceCapture}
-          onInterrupt={interruptAll}
-          onSendDirective={(text) => sendMessage(text)}
-          onInvokeTool={invokeDirectTool}
-          onApproveTool={(convId, msgId, tc) => void runToolInvocation(convId, msgId, tc, true)}
-          onDenyTool={denyToolInvocation}
-          onStartAwayMonitor={startAwayMonitor}
-          onStopAwayMonitor={stopAwayMonitorAndReport}
-          onOpenSettings={handleOpenSettings}
-          onExitOrb={handleExitOrb}
-        />
-      </div>
+      <main className="mission-workspace">
+        <div className="mission-backdrop" aria-hidden="true">
+          <div className="mission-grid" />
+          <div className="mission-orbit mission-orbit-one" />
+          <div className="mission-orbit mission-orbit-two" />
+          <div className="mission-glow mission-glow-a" />
+          <div className="mission-glow mission-glow-b" />
+          <div className="mission-stars" />
+        </div>
+        <header className="mission-header">
+          <div className="flex items-center gap-3">
+            <div className="mission-mark"><span /></div>
+            <div>
+              <div className="text-[13px] font-semibold tracking-[0.16em] text-white">NAMELESS <span className="text-sky-300">DESKTOP</span></div>
+              <div className="mt-0.5 text-[9px] tracking-[0.24em] text-slate-500">PERSONAL INTELLIGENCE SYSTEM</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`mission-state-dot ${orbStateClassName()}`} />
+            <span className="text-[10px] uppercase tracking-[0.18em] text-slate-400">{useAppStore.getState().orbStatusText || 'System ready'}</span>
+            <button type="button" onClick={handleOpenSettings} className="mission-header-button">Settings</button>
+          </div>
+        </header>
+        <section className="mission-content">
+          <div className="mission-assistant-column">
+            <div className="mission-kicker">VOICE INTERFACE <span>01 / CORE</span></div>
+            <VoiceOrb
+              standaloneWindow
+              onToggleMic={toggleVoiceCapture}
+              onInterrupt={interruptAll}
+              onSendDirective={(text) => sendMessage(text)}
+              onInvokeTool={invokeDirectTool}
+              onApproveTool={(convId, msgId, tc) => void runToolInvocation(convId, msgId, tc, true)}
+              onDenyTool={denyToolInvocation}
+              onStartAwayMonitor={startAwayMonitor}
+              onStopAwayMonitor={stopAwayMonitorAndReport}
+              onOpenSettings={handleOpenSettings}
+              onExitOrb={handleExitOrb}
+            />
+            <div className="mission-shortcut">PRESS <kbd>{shortcut}</kbd> TO SUMMON · <kbd>ESC</kbd> TO DISMISS</div>
+          </div>
+          <TaskActivityPanel />
+        </section>
+        <footer className="mission-footer">
+          <span>NAMELESS LABS</span><span>LOCAL-FIRST · ENCRYPTED KEY STORAGE</span><span>V1.2.1</span>
+        </footer>
+      </main>
     );
   }
 
