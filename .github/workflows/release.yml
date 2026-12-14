@@ -65,7 +65,8 @@ jobs:
             - Custom assistant naming, with the selected persona kept in sync.
             - Bring Your Own OpenRouter API key configuration.
             - Secure credential handling through Windows Credential Manager.
-            - Interactive WebGL CrystalizedBall orb with state-aware visuals and a graceful CSS fallback.\n            - Setup-first launch flow; the orb appears only after onboarding is complete.
+            - Interactive WebGL CrystalizedBall orb with state-aware visuals and a graceful CSS fallback.
+            - Setup-first launch flow; the orb appears only after onboarding is complete.
             - Global shortcut: Ctrl + Shift + Q.
             - Native Windows integrations and permission-controlled desktop actions.
 
