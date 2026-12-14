@@ -247,13 +247,13 @@ export const FirstRunSetupWizard: React.FC = () => {
                         )}
                         <span>
                           {openRouterConfigured
-                            ? 'OpenRouter Key Connected'
+                            ? 'OpenRouter Key Saved'
                             : 'OpenRouter Key Required for Cloud AI'}
                         </span>
                       </div>
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                         {openRouterConfigured
-                          ? 'Your key is stored in Windows Credential Manager and is never exposed to browser storage.'
+                          ? 'Your key is stored in Windows Credential Manager. Select Verify to test the live OpenRouter connection.'
                           : 'Paste your own key above and verify it. Nameless stores it securely in Windows Credential Manager.'}
                       </p>
                     </div>
