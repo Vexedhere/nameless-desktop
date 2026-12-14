@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     openrouterModel: 'openai/gpt-4o-mini',
     customModelId: '',
     ollamaModel: 'llama3.2',
-    fallbackToOllama: true,
+    fallbackToOllama: false,
     systemPersonality:
       'You are Nameless, a calm, concise, high-precision Windows desktop AI companion created by Nameless Labs. Give direct, actionable answers suitable for both reading and spoken voice playback. When computer actions are requested, use the available typed tools rather than inventing results.',
     temperature: 0.6,
