@@ -5,13 +5,13 @@ on:
     tags:
       - "v*"
     branches:
-      - "release/v1.2.1"
+      - "release/v1.2.2"
   workflow_dispatch:
     inputs:
       release_tag:
         description: "Tag to build and publish (creates the release if needed)"
         required: true
-        default: "v1.2.1"
+        default: "v1.2.2"
         type: string
 
 permissions:
@@ -52,14 +52,14 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
-          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.1' }}
+          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.2' }}
           releaseName: "Nameless Desktop ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.1' }}"
           releaseBody: |
-            # Nameless Desktop V1.2.1 — Crystal Orb & Connection Reliability
+            # Nameless Desktop V1.2.2 — Mission Control & AI Diagnostics
 
             Your desktop. Your voice. Your AI.
 
-            V1.2.1 hardens the OpenRouter connection flow, fixes first-run launch order, and introduces the interactive CrystalizedBall orb.
+            V1.2.2 introduces the animated Mission Control workspace, live task activity timeline, expanded desktop window, and clearer AI provider diagnostics.
 
             ## What's new
             - First-run setup experience in the installed desktop settings window.
@@ -67,7 +67,10 @@ jobs:
             - Custom assistant naming, with the selected persona kept in sync.
             - Bring Your Own OpenRouter API key configuration.
             - Secure credential handling through Windows Credential Manager.
-            - Interactive WebGL CrystalizedBall orb with state-aware visuals and a graceful CSS fallback.
+            - Animated full-window Mission Control background with moving grid, orbital rings, drifting light and particles.
+- Live Task Activity panel for current requests, tool execution, approvals, and assistant responses.
+- Expanded resizable desktop workspace with the orb as the central voice interface.
+- More actionable AI provider errors instead of a generic connection failure message.
             - Setup-first launch flow; the orb appears only after onboarding is complete.
             - Global shortcut: Ctrl + Shift + Q.
             - Native Windows integrations and permission-controlled desktop actions.
