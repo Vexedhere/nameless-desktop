@@ -296,3 +296,63 @@ body.orb-window-transparent {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Nameless Desktop 1.2 — immersive setup and motion language */
+.setup-atmosphere::before,
+.setup-atmosphere::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -24%;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 18% 22%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 34%),
+    radial-gradient(ellipse at 82% 78%, rgba(99, 102, 241, 0.10), transparent 38%);
+  filter: blur(34px);
+  animation: nameless-atmosphere-drift 18s ease-in-out infinite alternate;
+}
+.setup-atmosphere::after {
+  opacity: .48;
+  transform: rotate(180deg) scale(1.1);
+  animation-duration: 25s;
+}
+.setup-shell {
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 42px 140px rgba(0, 0, 0, .48), 0 0 0 1px rgba(255,255,255,.025) inset;
+  animation: nameless-shell-arrive .7s cubic-bezier(.16,1,.3,1) both;
+}
+.setup-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 65%, white), transparent);
+  opacity: .7;
+  pointer-events: none;
+}
+@keyframes nameless-atmosphere-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(.96); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+@keyframes nameless-shell-arrive {
+  from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.setup-shell button,
+.setup-shell input,
+.setup-shell select {
+  transition: border-color .2s ease, background-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.setup-shell button:active { transform: scale(.985); }
+.setup-shell input:focus-visible,
+.setup-shell select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-atmosphere::before,
+  .setup-atmosphere::after,
+  .setup-shell { animation: none !important; }
+}
