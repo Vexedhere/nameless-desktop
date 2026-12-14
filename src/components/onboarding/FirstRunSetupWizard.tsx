@@ -80,6 +80,10 @@ export const FirstRunSetupWizard: React.FC = () => {
       ...p,
       desktop: { ...p.desktop, assistantName: cleaned },
       voice: { ...p.voice, wakePhrase: `Hey ${cleaned}` },
+      ai: {
+        ...p.ai,
+        systemPersonality: p.ai.systemPersonality.replace(/^You are [^,]+,/, `You are ${cleaned},`),
+      },
     }));
   };
 
