@@ -35,13 +35,16 @@ export async function testSavedOpenRouterConnection(): Promise<{ valid: boolean;
   return await invoke<{ valid: boolean; message: string }>('test_saved_openrouter_key');
 }
 
+export async function isNativeSetupComplete(): Promise<boolean> {
+  if (!isTauriRuntime()) return true;
+  return await invoke<boolean>('is_native_setup_complete');
+}
+
 export async function completeNativeSetupAndShowOrb(): Promise<void> {
   if (!isTauriRuntime()) return;
   // Allow the store's debounced local persistence to finish before the orb window hydrates.
   await new Promise((resolve) => window.setTimeout(resolve, 550));
-  const { getCurrentWindow } = await import('@tauri-apps/api/window');
-  await getCurrentWindow().hide();
-  await invoke('show_orb');
+  await invoke('complete_native_setup');
 }
 
 export async function removeOpenRouterKey(): Promise<void> {
