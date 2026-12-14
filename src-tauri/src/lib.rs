@@ -167,6 +167,23 @@ pub fn run() {
             storage::ensure_data_dirs()?;
             setup_system_tray(app)?;
 
+            if storage::is_onboarding_completed() {
+                if let Some(settings) = app.get_webview_window("settings") {
+                    let _ = settings.hide();
+                }
+                if let Some(orb) = app.get_webview_window("orb") {
+                    let _ = orb.show();
+                }
+            } else {
+                if let Some(settings) = app.get_webview_window("settings") {
+                    let _ = settings.show();
+                    let _ = settings.set_focus();
+                }
+                if let Some(orb) = app.get_webview_window("orb") {
+                    let _ = orb.hide();
+                }
+            }
+
             let persisted_shortcut = storage::load_persisted_shortcut()
                 .unwrap_or_else(|| "Ctrl+Shift+Q".to_string());
 
@@ -197,6 +214,8 @@ pub fn run() {
             commands::show_orb,
             commands::hide_orb,
             commands::open_settings_window,
+            commands::is_native_setup_complete,
+            commands::complete_native_setup,
             commands::quit_app,
             commands::update_global_shortcut,
             commands::set_desktop_preferences,
