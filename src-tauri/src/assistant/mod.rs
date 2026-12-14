@@ -53,7 +53,13 @@ pub async fn stream_chat_completion(
             Err(err) => {
                 if req.fallback_to_ollama.unwrap_or(false) {
                     tracing::warn!("OpenRouter failed ({}), falling back to local Ollama", err);
-                    return stream_ollama(&client, app, &req).await;
+                    return match stream_ollama(&client, app, &req).await {
+                        Ok(full) => Ok(full),
+                        Err(fallback_error) => Err(format!(
+                            "OpenRouter failed: {}. Local Ollama fallback also failed: {}",
+                            err, fallback_error
+                        )),
+                    };
                 }
                 return Err(err);
             }

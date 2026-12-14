@@ -14,6 +14,7 @@ import { useAppStore } from '../../stores/useAppStore.ts';
 import type { OrbSize, OrbState, ToolCallInvocation, ToolName } from '../../types/index.ts';
 import { ToolExecutionCard } from '../tools/ToolExecutionCard.tsx';
 import { AwayReportCard } from './AwayReportCard.tsx';
+import CrystalizedBall from './CrystalizedBall.jsx';
 import { OrbControlPanel } from './OrbControlPanel.tsx';
 
 interface VoiceOrbProps {
@@ -95,6 +96,16 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
   const assistantName = settings.desktop.assistantName || 'Nameless';
   const diameter = ORB_SIZES[settings.desktop.orbSize] ?? 184;
   const glowScale = settings.desktop.accentIntensity === 'subtle' ? 0.65 : 1;
+  const crystalColor =
+    orbState === 'error' ? '#FB7185' :
+    orbState === 'listening' ? '#4AD7FF' :
+    orbState === 'speaking' ? '#EAF1FF' :
+    orbState === 'executing' ? '#FFC15A' :
+    orbState === 'thinking' ? '#A99BFF' : '#5B7CFF';
+  const crystalPreset =
+    orbState === 'speaking' ? 'eclipse' :
+    orbState === 'listening' ? 'aurora' :
+    orbState === 'executing' ? 'solar' : 'abyss';
 
   // Find latest active pending approval, latest completed tool result, and latest spoken reply
   const activeConversation =
@@ -351,27 +362,23 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
           />
         )}
 
-        {/* Primary Interactive Machined Obsidian Sphere */}
+        {/* Primary interactive CrystalizedBall shader orb */}
         <motion.button
           type="button"
           onClick={handleOrbClick}
           animate={
             orbState === 'idle'
-              ? { scale: [1, 1.032, 1] }
+              ? { scale: [1, 1.025, 1] }
               : orbState === 'listening'
                 ? { scale: 1 + Math.min(audioRms * 0.16, 0.08) }
                 : orbState === 'speaking'
-                  ? { scale: [1.01, 1.045, 1.01] }
+                  ? { scale: [1.01, 1.04, 1.01] }
                   : { scale: 1 }
           }
           transition={
             orbState === 'listening'
               ? { duration: 0.07 }
-              : {
-                  duration: orbState === 'idle' ? 4.2 : 1.3,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }
+              : { duration: orbState === 'idle' ? 4.2 : 1.3, repeat: Infinity, ease: 'easeInOut' }
           }
           aria-label={
             orbState === 'listening'
@@ -383,54 +390,79 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
           style={{
             width: diameter,
             height: diameter,
-            background:
-              'radial-gradient(circle at 31% 25%, var(--orb-core-top) 0%, var(--orb-core-mid) 48%, var(--orb-core-bot) 100%)',
-            boxShadow: `0 0 46px ${glowColor}, inset 0 1px 2px rgba(255,255,255,0.24), 0 22px 54px var(--orb-shadow)`,
+            background: 'transparent',
+            boxShadow: `0 0 46px ${glowColor}, 0 22px 54px var(--orb-shadow)`,
             borderColor: ringStroke,
           }}
-          className="group relative flex flex-col items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          className="group relative flex flex-col items-center justify-center overflow-hidden rounded-full border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
-          {/* Inner brushed silver hairline aperture */}
-          <div className="pointer-events-none absolute inset-3 rounded-full border border-white/10" />
-          <div className="pointer-events-none absolute inset-6 rounded-full border border-white/[0.04]" />
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+            <CrystalizedBall
+              preset={crystalPreset}
+              color={crystalColor}
+              size={0.78}
+              strands={5}
+              crackle={orbState === 'listening' ? 0.92 : orbState === 'thinking' ? 0.72 : 0.5}
+              flares={orbState === 'speaking' ? 0.9 : 0.64}
+              glow={0.95}
+              sparks={orbState === 'error' ? 0 : 0.42}
+              particleCount={settings.desktop.orbSize === 'compact' ? 6000 : 9000}
+              fill={0.56}
+              motion={orbState === 'thinking' ? 'orbit' : orbState === 'speaking' ? 'drift' : 'rise'}
+              particleShape="round"
+              depth={0.7}
+              sway={0.52}
+              twinkle={0.65}
+              haze={0.72}
+              speed={orbState === 'thinking' ? 1.25 : 1}
+              dustSpeed={orbState === 'speaking' ? 1.25 : 0.9}
+              interactive
+              hoverStrength={0.72}
+              intro
+              paused={false}
+            />
+          </div>
 
-          {/* Audio-reactive mini equalizer inside sphere during Listening / Speaking */}
-          {orbState === 'listening' || orbState === 'speaking' ? (
-            <div className="flex h-10 items-center justify-center gap-[3px]">
-              {audioBands.slice(0, 11).map((band, i) => {
-                const h =
-                  orbState === 'listening'
-                    ? Math.max(6, Math.min(34, Math.round(band * 46)))
-                    : 8 + Math.round(Math.abs(Math.sin(i * 0.75 + Date.now() * 0.005)) * 20);
-                return (
-                  <span
-                    key={i}
-                    className={`w-[3px] rounded-full transition-all duration-75 ${
-                      orbState === 'listening' ? 'bg-[#38BDF8]' : 'bg-[#F1F5F9]'
-                    }`}
-                    style={{ height: `${h}px` }}
-                  />
-                );
-              })}
-            </div>
-          ) : orbState === 'error' ? (
-            <AlertTriangle className="h-8 w-8 text-red-400" />
-          ) : orbState === 'thinking' ? (
-            <div className="h-3 w-3 rounded-full bg-[#E2E8F0] shadow-[0_0_16px_rgba(226,232,240,0.8)]" />
-          ) : (
-            <Mic className="h-7 w-7 text-[#CBD5E1] transition-transform duration-150 group-hover:scale-110 group-hover:text-white" />
-          )}
+          <div className="pointer-events-none absolute inset-2 rounded-full border border-white/15" />
+          <div className="pointer-events-none absolute inset-5 rounded-full border border-white/[0.06]" />
 
-          {/* Subtle state cue inside bottom of orb */}
-          <span className="mt-2 font-mono text-[10px] tracking-[0.14em] text-[#94A3B8]">
-            {orbState === 'speaking'
-              ? 'TAP TO STOP'
-              : orbState === 'listening'
-                ? 'LISTENING'
-                : settings.voice.muted
-                  ? 'MUTED'
-                  : STATE_LABEL[orbState].toUpperCase()}
-          </span>
+          {/* Audio-reactive telemetry remains legible above the shader */}
+          <div className="relative z-10 flex flex-col items-center justify-center">
+            {orbState === 'listening' || orbState === 'speaking' ? (
+              <div className="flex h-10 items-center justify-center gap-[3px]">
+                {audioBands.slice(0, 11).map((band, i) => {
+                  const h =
+                    orbState === 'listening'
+                      ? Math.max(6, Math.min(34, Math.round(band * 46)))
+                      : 8 + Math.round(Math.abs(Math.sin(i * 0.75 + Date.now() * 0.005)) * 20);
+                  return (
+                    <span
+                      key={i}
+                      className={`w-[3px] rounded-full transition-all duration-75 ${
+                        orbState === 'listening' ? 'bg-[#38DDFB]' : 'bg-[#F1F5F9]'
+                      }`}
+                      style={{ height: `${h}px` }}
+                    />
+                  );
+                })}
+              </div>
+            ) : orbState === 'error' ? (
+              <AlertTriangle className="h-8 w-8 text-red-300 drop-shadow-[0_0_12px_rgba(248,113,113,0.8)]" />
+            ) : orbState === 'thinking' ? (
+              <div className="h-3 w-3 rounded-full bg-white shadow-[0_0_18px_rgba(196,181,253,0.95)]" />
+            ) : (
+              <Mic className="h-7 w-7 text-white/90 transition-transform duration-150 group-hover:scale-110" />
+            )}
+            <span className="mt-2 font-mono text-[10px] tracking-[0.14em] text-white/75 drop-shadow">
+              {orbState === 'speaking'
+                ? 'TAP TO STOP'
+                : orbState === 'listening'
+                  ? 'LISTENING'
+                  : settings.voice.muted
+                    ? 'MUTED'
+                    : STATE_LABEL[orbState].toUpperCase()}
+            </span>
+          </div>
         </motion.button>
       </div>
 

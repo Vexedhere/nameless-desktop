@@ -57,3 +57,15 @@ pub fn get_openrouter_api_key() -> Option<String> {
     // Environment variable remains available for developer / CI builds.
     std::env::var("OPENROUTER_API_KEY").ok().filter(|k| !k.trim().is_empty())
 }
+
+/// Persists first-run completion outside WebView storage so native startup can
+/// choose the correct window before the React app has hydrated.
+pub fn mark_onboarding_completed() -> Result<(), String> {
+    let path = app_data_dir().join("onboarding-complete.flag");
+    fs::write(path, "completed").map_err(|e| format!("Could not save setup completion: {}", e))
+}
+
+pub fn is_onboarding_completed() -> bool {
+    let path = app_data_dir().join("onboarding-complete.flag");
+    fs::read_to_string(path).map(|value| value.trim() == "completed").unwrap_or(false)
+}

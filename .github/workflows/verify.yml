@@ -2,7 +2,7 @@ name: Verify Nameless Desktop
 
 on:
   push:
-    branches: [main, agentic-upgrade]
+    branches: [main, agentic-upgrade, "**"]
   pull_request:
     branches: [main]
 

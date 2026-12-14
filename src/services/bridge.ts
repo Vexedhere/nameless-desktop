@@ -30,6 +30,23 @@ export async function testOpenRouterKey(apiKey: string): Promise<{ valid: boolea
   return await invoke<{ valid: boolean; message: string }>('test_openrouter_key', { apiKey });
 }
 
+export async function testSavedOpenRouterConnection(): Promise<{ valid: boolean; message: string }> {
+  if (!isTauriRuntime()) throw new Error('Saved-key verification requires the installed Windows desktop app.');
+  return await invoke<{ valid: boolean; message: string }>('test_saved_openrouter_key');
+}
+
+export async function isNativeSetupComplete(): Promise<boolean> {
+  if (!isTauriRuntime()) return true;
+  return await invoke<boolean>('is_native_setup_complete');
+}
+
+export async function completeNativeSetupAndShowOrb(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  // Allow the store's debounced local persistence to finish before the orb window hydrates.
+  await new Promise((resolve) => window.setTimeout(resolve, 550));
+  await invoke('complete_native_setup');
+}
+
 export async function removeOpenRouterKey(): Promise<void> {
   if (!isTauriRuntime()) throw new Error('Key removal requires the installed Windows desktop app.');
   await invoke('store_openrouter_key', { apiKey: '' });
@@ -41,13 +58,14 @@ export async function fetchProviderStatus(): Promise<ProviderStatus> {
       const nativeStatus = await invoke<{
         runtime: 'tauri-windows';
         openrouter: { configured: boolean; defaultModel: string };
+        ollama?: { reachable: boolean; baseUrl: string; models: string[] };
         authorizedRoot: string;
       }>('get_provider_status');
 
       return {
         runtime: 'tauri-windows',
         openrouter: nativeStatus.openrouter,
-        ollama: { reachable: false, baseUrl: 'http://127.0.0.1:11434', models: [] },
+        ollama: nativeStatus.ollama ?? { reachable: false, baseUrl: 'http://127.0.0.1:11434', models: [] },
         supabase: {
           configured: Boolean(
             import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY,

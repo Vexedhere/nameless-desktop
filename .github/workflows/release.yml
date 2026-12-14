@@ -2,14 +2,6 @@ name: Release Nameless Desktop (Windows)
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/release.yml"
-      - "src-tauri/tauri.conf.json"
-      - "src-tauri/Cargo.toml"
-      - "package.json"
-      - "src-tauri/icons/**"
     tags:
       - "v*"
   workflow_dispatch:
@@ -17,7 +9,7 @@ on:
       release_tag:
         description: "Tag to build and publish (creates the release if needed)"
         required: true
-        default: "V1.2"
+        default: "v1.2.1"
         type: string
 
 permissions:
@@ -44,7 +36,7 @@ jobs:
           workspaces: "./src-tauri -> target"
 
       - name: Install frontend dependencies
-        run: bun install --frozen-lockfile
+        run: bun install
 
       - name: Type-check frontend
         run: bun run lint
@@ -58,14 +50,14 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
-          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'V1.2' }}
-          releaseName: "Nameless Desktop ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'V1.2' }}"
+          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.1' }}
+          releaseName: "Nameless Desktop ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.1' }}"
           releaseBody: |
-            # Nameless Desktop V1.2 — Personalised Setup
+            # Nameless Desktop V1.2.1 — Crystal Orb & Connection Reliability
 
             Your desktop. Your voice. Your AI.
 
-            V1.2 brings the latest first-run setup and personalisation work to the Windows desktop app.
+            V1.2.1 hardens the OpenRouter connection flow, fixes first-run launch order, and introduces the interactive CrystalizedBall orb.
 
             ## What's new
             - First-run setup experience in the installed desktop settings window.
@@ -73,7 +65,8 @@ jobs:
             - Custom assistant naming, with the selected persona kept in sync.
             - Bring Your Own OpenRouter API key configuration.
             - Secure credential handling through Windows Credential Manager.
-            - Floating, draggable, always-on-top assistant orb.
+            - Interactive WebGL CrystalizedBall orb with state-aware visuals and a graceful CSS fallback.
+            - Setup-first launch flow; the orb appears only after onboarding is complete.
             - Global shortcut: Ctrl + Shift + Q.
             - Native Windows integrations and permission-controlled desktop actions.
 

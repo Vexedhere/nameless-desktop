@@ -1,6 +1,6 @@
 [package]
 name = "nameless-desktop"
-version = "1.2.0"
+version = "1.2.1"
 description = "Nameless Desktop — Production Windows AI Companion & Automation Agent by Nameless Labs"
 authors = ["Nameless Labs"]
 license = "MIT"

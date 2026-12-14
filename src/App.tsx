@@ -8,6 +8,8 @@ import { useVoiceAssistant } from './hooks/useVoiceAssistant.ts';
 import {
   fetchAvailableModels,
   fetchProviderStatus,
+  completeNativeSetupAndShowOrb,
+  isNativeSetupComplete,
   hideNativeOrbWindow,
   isTauriRuntime,
   openNativeSettingsWindow,
@@ -91,6 +93,29 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    if (!isStandaloneSettings || !hydrated || !onboardingCompleted || !isTauriRuntime()) return;
+    let active = true;
+    void isNativeSetupComplete()
+      .then((completed) => {
+        // Only migrate older installs that predate the native startup marker.
+        // Normal Settings launches must remain open.
+        if (active && !completed) return completeNativeSetupAndShowOrb();
+        return undefined;
+      })
+      .catch((error) => console.error('Could not complete native setup handoff:', error));
+    return () => { active = false; };
+  }, [isStandaloneSettings, hydrated, onboardingCompleted]);
+
+  useEffect(() => {
+    if (!isStandaloneOrb) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'nameless_desktop_state_v1') void hydrate();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [isStandaloneOrb, hydrate]);
+
   // Dedicated Tauri 2 minimal settings window (/?window=settings)
   if (isStandaloneSettings) {
     return (
@@ -105,6 +130,13 @@ export default function App() {
 
   // Dedicated Tauri 2 transparent always-on-top frameless orb window (/?window=orb)
   if (isStandaloneOrb) {
+    if (!hydrated || !onboardingCompleted) {
+      return (
+        <div className="flex h-screen w-screen items-center justify-center bg-transparent p-6 text-center text-xs text-slate-400">
+          Complete Nameless Desktop setup before launching your assistant.
+        </div>
+      );
+    }
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-transparent">
         <VoiceOrb
@@ -122,6 +154,10 @@ export default function App() {
         />
       </div>
     );
+  }
+
+  if (hydrated && !onboardingCompleted) {
+    return <FirstRunSetupWizard />;
   }
 
   const lightSurface = isLightTheme(theme);
