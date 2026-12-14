@@ -148,14 +148,14 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
 
   const content = (
     <div
-      className={`flex flex-col overflow-hidden bg-[var(--bg-surface)] text-[var(--text-primary)] ${
+      className={`grid grid-cols-[208px_minmax(0,1fr)] grid-rows-[68px_minmax(0,1fr)] overflow-hidden bg-[var(--bg-surface)] text-[var(--text-primary)] ${
         standalone
           ? 'h-screen w-screen'
-          : 'h-[560px] w-full max-w-[700px] rounded-2xl border border-[var(--border-strong)] shadow-[0_28px_80px_rgba(0,0,0,0.75)]'
+          : 'h-[min(820px,92vh)] w-full max-w-[1180px] rounded-[24px] border border-[var(--border-strong)] shadow-[0_28px_80px_rgba(0,0,0,0.75)]'
       }`}
     >
       {/* Minimal Header */}
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
+      <div className="col-span-2 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-7 py-3.5">
         <div className="flex items-center gap-2 text-xs">
           <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
             {settings.desktop.assistantName || 'Nameless'} Settings
@@ -176,7 +176,7 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
       </div>
 
       {/* Horizontal Compact Section Switcher */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-4 py-2">
+      <div className="row-start-2 flex min-h-0 flex-col items-stretch gap-1 overflow-y-auto border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-3 py-5">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -185,7 +185,7 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex w-full items-center gap-2.5 rounded-xl px-3 py-3 text-left text-xs font-medium transition-all whitespace-nowrap ${
                 active
                   ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -199,7 +199,7 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
       </div>
 
       {/* Settings Content Area */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-5">
+      <div className="col-start-2 row-start-2 min-h-0 overflow-y-auto p-6 sm:p-8 space-y-6">
 
         {tab === 'profile' && (
           <div className="mx-auto max-w-4xl space-y-6">
