@@ -1,4 +1,5 @@
 name: Verify Nameless Desktop
+# Runs on every branch so desktop releases are checked before publication.
 
 on:
   push:
