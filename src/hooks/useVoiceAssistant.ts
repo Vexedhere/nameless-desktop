@@ -422,7 +422,7 @@ export function useVoiceAssistant() {
           store.getState().setOrbState('idle', 'Interrupted', null);
           return;
         }
-        const message = err instanceof Error ? err.message : 'Unable to reach AI provider.';
+        const message = err instanceof Error ? err.message : typeof err === 'string' ? err : err && typeof err === 'object' ? JSON.stringify(err) : 'Unknown AI provider error. Check the selected provider, model, and network connection.';
         store.getState().updateMessage(conversationId, assistantMsgId, {
           error: message,
         });
