@@ -396,7 +396,7 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
                   </div>
                 </div>
                 <span className={`rounded-full px-2 py-1 text-[10px] ${providerStatus?.openrouter.configured ? 'bg-emerald-500/10 text-emerald-400' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
-                  {providerStatus?.openrouter.configured ? 'Connected' : 'Not connected'}
+                  {providerStatus?.openrouter.configured ? 'Key saved' : 'Not connected'}
                 </span>
               </div>
               <div className="flex gap-2">
