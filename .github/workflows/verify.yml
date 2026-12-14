@@ -1,5 +1,6 @@
 name: Verify Nameless Desktop
 # Runs on every branch so desktop releases are checked before publication.
+# Keep the native Windows build and frontend bundle in the same verification gate.
 
 on:
   push:
