@@ -177,6 +177,7 @@ function schedulePersist(getState: () => AppStore) {
       usageHistory: s.usageHistory.slice(0, 200),
       awayReports: s.awayReports.slice(0, 20),
       settings: s.settings,
+      userProfile: s.userProfile,
     };
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(snapshot));
@@ -321,6 +322,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
           ? (parsed.awayReports as AwayMonitorReport[])
           : state.awayReports,
         settings: mergedSettings,
+        userProfile: parsed.userProfile && typeof parsed.userProfile === 'object'
+          ? (parsed.userProfile as UserProfile)
+          : state.userProfile,
       };
     });
   },
@@ -508,5 +512,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
     schedulePersist(get);
   },
 
-  setUserProfile: (userProfile) => set({ userProfile }),
+  setUserProfile: (userProfile) => {
+    set({ userProfile });
+    schedulePersist(get);
+  },
 }));
