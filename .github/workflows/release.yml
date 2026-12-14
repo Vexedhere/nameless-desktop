@@ -53,7 +53,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
           tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.2' }}
-          releaseName: "Nameless Desktop ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.2.1' }}"
+          releaseName: "Nameless Desktop v1.2.2"
           releaseBody: |
             # Nameless Desktop V1.2.2 — Mission Control & AI Diagnostics
 
@@ -68,9 +68,9 @@ jobs:
             - Bring Your Own OpenRouter API key configuration.
             - Secure credential handling through Windows Credential Manager.
             - Animated full-window Mission Control background with moving grid, orbital rings, drifting light and particles.
-- Live Task Activity panel for current requests, tool execution, approvals, and assistant responses.
-- Expanded resizable desktop workspace with the orb as the central voice interface.
-- More actionable AI provider errors instead of a generic connection failure message.
+            - Live Task Activity panel for current requests, tool execution, approvals, and assistant responses.
+            - Expanded resizable desktop workspace with the orb as the central voice interface.
+            - More actionable AI provider errors instead of a generic connection failure message.
             - Setup-first launch flow; the orb appears only after onboarding is complete.
             - Global shortcut: Ctrl + Shift + Q.
             - Native Windows integrations and permission-controlled desktop actions.
