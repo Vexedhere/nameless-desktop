@@ -21,6 +21,7 @@ import {
   removeOpenRouterKey,
   saveOpenRouterKey,
   testOpenRouterKey,
+  testSavedOpenRouterConnection,
   setNativeAutostart,
   setNativeDesktopPreferences,
   updateNativeShortcut,
@@ -439,6 +440,25 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
                 <button type="button" onClick={() => void window.open('https://openrouter.ai/keys', '_blank', 'noopener,noreferrer')} className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-secondary)]">
                   Get an API key ↗
                 </button>
+                {providerStatus?.openrouter.configured && (
+                  <button
+                    type="button"
+                    disabled={keyBusy}
+                    onClick={async () => {
+                      setKeyBusy(true); setKeyFeedback(null);
+                      try {
+                        const result = await testSavedOpenRouterConnection();
+                        setKeyFeedback(result.message);
+                        setProviderStatus(await fetchProviderStatus());
+                      } catch (error) {
+                        setKeyFeedback(error instanceof Error ? error.message : 'Connection test failed.');
+                      } finally { setKeyBusy(false); }
+                    }}
+                    className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-secondary)] disabled:opacity-40"
+                  >
+                    {keyBusy ? 'Testing…' : 'Test connection'}
+                  </button>
+                )}
                 {providerStatus?.openrouter.configured && (
                   <button
                     type="button"
