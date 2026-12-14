@@ -13,6 +13,7 @@ import {
   UserRound,
   Maximize2,
   Minimize2,
+  Sparkles,
 } from 'lucide-react';
 import {
   fetchAvailableModels,
@@ -160,7 +161,7 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
             {settings.desktop.assistantName || 'Nameless'} Settings
           </span>
           <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
-          <span className="text-[var(--text-muted)]">NAMeless LABS  ·  DESKTOP 1.2</span>
+          <span className="text-[var(--text-muted)]">NAMELESS LABS  ·  DESKTOP V1.2</span>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => void toggleFullscreen()} aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] transition hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]">
