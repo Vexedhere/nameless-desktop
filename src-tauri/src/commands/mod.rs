@@ -22,6 +22,16 @@ pub fn toggle_orb(app: AppHandle, activate_voice: Option<bool>) -> Result<bool, 
 }
 
 #[tauri::command]
+pub fn show_orb(app: AppHandle) -> Result<(), String> {
+    let orb = app
+        .get_webview_window("orb")
+        .ok_or_else(|| "Floating orb window is not initialized".to_string())?;
+    orb.show().map_err(|e| e.to_string())?;
+    orb.set_focus().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 pub fn hide_orb(app: AppHandle) -> Result<(), String> {
     if let Some(orb) = app.get_webview_window("orb") {
         orb.hide().map_err(|e| e.to_string())?;
@@ -160,12 +170,38 @@ pub fn execute_native_tool(
 }
 
 #[tauri::command]
-pub fn get_provider_status() -> serde_json::Value {
+pub async fn get_provider_status() -> serde_json::Value {
+    let base_url = "http://127.0.0.1:11434";
+    let mut ollama_models: Vec<String> = Vec::new();
+    let mut ollama_reachable = false;
+
+    if let Ok(client) = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(2))
+        .build()
+    {
+        if let Ok(response) = client.get(format!("{}/api/tags", base_url)).send().await {
+            if response.status().is_success() {
+                if let Ok(payload) = response.json::<serde_json::Value>().await {
+                    ollama_reachable = true;
+                    ollama_models = payload["models"]
+                        .as_array()
+                        .map(|models| models.iter().filter_map(|model| model["name"].as_str().map(str::to_string)).collect())
+                        .unwrap_or_default();
+                }
+            }
+        }
+    }
+
     serde_json::json!({
         "runtime": "tauri-windows",
         "openrouter": {
             "configured": get_openrouter_api_key().is_some(),
             "defaultModel": std::env::var("OPENROUTER_DEFAULT_MODEL").unwrap_or_else(|_| "openai/gpt-4o-mini".to_string()),
+        },
+        "ollama": {
+            "reachable": ollama_reachable,
+            "baseUrl": base_url,
+            "models": ollama_models,
         },
         "authorizedRoot": default_authorized_workspace().display().to_string(),
     })
@@ -187,31 +223,44 @@ pub fn has_openrouter_key() -> bool {
     get_openrouter_api_key().is_some()
 }
 
-#[tauri::command]
-pub async fn test_openrouter_key(api_key: String) -> Result<serde_json::Value, String> {
-    let key = api_key.trim();
+async fn verify_openrouter_key(key: &str) -> Result<serde_json::Value, String> {
+    let key = key.trim();
     if !key.starts_with("sk-or-") || key.len() < 20 {
         return Err("That does not look like a valid OpenRouter API key.".to_string());
     }
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(12))
         .build()
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| format!("Could not create the OpenRouter connection: {}", e))?;
     let response = client
         .get("https://openrouter.ai/api/v1/auth/key")
         .bearer_auth(key)
         .header("X-Title", "Nameless Desktop")
         .send()
         .await
-        .map_err(|_| "Could not reach OpenRouter. Check your internet connection.".to_string())?;
+        .map_err(|e| format!("Could not reach OpenRouter: {}. Check your internet connection, firewall, or proxy settings.", e))?;
     if !response.status().is_success() {
-        return Err(match response.status().as_u16() {
+        let status = response.status();
+        let body = response.text().await.unwrap_or_default();
+        return Err(match status.as_u16() {
             401 | 403 => "OpenRouter rejected this key. Check that it is correct and enabled.".to_string(),
             429 => "OpenRouter rate-limited verification. Try again shortly.".to_string(),
-            code => format!("OpenRouter verification failed (HTTP {}).", code),
+            code => format!("OpenRouter verification failed (HTTP {}): {}", code, body),
         });
     }
-    Ok(serde_json::json!({ "valid": true, "message": "OpenRouter key verified successfully." }))
+    Ok(serde_json::json!({ "valid": true, "message": "OpenRouter connection verified successfully." }))
+}
+
+#[tauri::command]
+pub async fn test_openrouter_key(api_key: String) -> Result<serde_json::Value, String> {
+    verify_openrouter_key(&api_key).await
+}
+
+#[tauri::command]
+pub async fn test_saved_openrouter_key() -> Result<serde_json::Value, String> {
+    let key = get_openrouter_api_key()
+        .ok_or_else(|| "No saved OpenRouter key found. Add your API key first.".to_string())?;
+    verify_openrouter_key(&key).await
 }
 
 #[tauri::command]
@@ -227,7 +276,7 @@ pub async fn get_openrouter_models() -> Result<Vec<serde_json::Value>, String> {
         .header("X-Title", "Nameless Desktop")
         .send()
         .await
-        .map_err(|_| "Unable to retrieve models from OpenRouter.".to_string())?;
+        .map_err(|e| format!("Unable to retrieve models from OpenRouter: {}", e))?;
     if !response.status().is_success() {
         return Err(format!("OpenRouter model catalogue returned HTTP {}.", response.status()));
     }
