@@ -10,6 +10,9 @@ import {
   Shield,
   Volume2,
   X,
+  UserRound,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import {
   fetchAvailableModels,
@@ -36,9 +39,10 @@ interface MinimalSettingsWindowProps {
   onClose?: () => void;
 }
 
-type SettingsTab = 'voice' | 'ai' | 'shortcut' | 'appearance' | 'privacy';
+type SettingsTab = 'profile' | 'voice' | 'ai' | 'shortcut' | 'appearance' | 'privacy';
 
 const TABS: Array<{ id: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: 'profile', label: 'Profile & Identity', icon: UserRound },
   { id: 'voice', label: 'Voice & Mic', icon: Mic },
   { id: 'ai', label: 'OpenRouter & Models', icon: Cpu },
   { id: 'shortcut', label: 'Hotkey & Startup', icon: Keyboard },
@@ -56,6 +60,9 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
   const setProviderStatus = useAppStore((s) => s.setProviderStatus);
   const availableModels = useAppStore((s) => s.availableModels);
   const awayReports = useAppStore((s) => s.awayReports);
+  const userProfile = useAppStore((s) => s.userProfile);
+  const setUserProfile = useAppStore((s) => s.setUserProfile);
+  const [fullscreen, setFullscreen] = useState(false);
 
   const [tab, setTab] = useState<SettingsTab>('voice');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -66,6 +73,21 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
   const [keyBusy, setKeyBusy] = useState(false);
   const [keyFeedback, setKeyFeedback] = useState<string | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
+
+  useEffect(() => {
+    const syncFullscreen = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setKeyFeedback('Fullscreen mode is not available in this window.');
+    }
+  };
 
   useEffect(() => {
     const syncVoices = () => setVoices(getAvailableVoices());
@@ -138,18 +160,18 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
             {settings.desktop.assistantName || 'Nameless'} Settings
           </span>
           <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
-          <span className="text-[var(--text-muted)]">Nameless Labs v0.1.0</span>
+          <span className="text-[var(--text-muted)]">NAMeless LABS  ·  DESKTOP 1.2</span>
         </div>
-        {!standalone && onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close settings"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-          >
-            <X className="h-4 w-4" />
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => void toggleFullscreen()} aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] transition hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]">
+            {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
-        )}
+          {!standalone && onClose && (
+            <button type="button" onClick={onClose} aria-label="Close settings" className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Horizontal Compact Section Switcher */}
@@ -177,6 +199,44 @@ export const MinimalSettingsWindow: React.FC<MinimalSettingsWindowProps> = ({
 
       {/* Settings Content Area */}
       <div className="flex-1 overflow-y-auto p-5 space-y-5">
+
+        {tab === 'profile' && (
+          <div className="mx-auto max-w-4xl space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Personal identity</div>
+                <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">Your profile & your AI</h2>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">Manage the person using this device and the identity of your voice assistant.</p>
+              </div>
+              <span className="rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-[10px] text-[var(--text-muted)]">LOCAL PROFILE</span>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-5">
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] font-display text-lg font-semibold">{(userProfile.displayName || 'U').slice(0,1).toUpperCase()}</div>
+                  <div><h3 className="text-sm font-semibold">Device user</h3><p className="text-xs text-[var(--text-muted)]">This profile is stored locally.</p></div>
+                </div>
+                <label className="mb-4 block space-y-1.5"><span className="text-xs text-[var(--text-secondary)]">Display name</span><input value={userProfile.displayName === 'Local Guest' ? '' : userProfile.displayName} onChange={(e) => setUserProfile({ ...userProfile, displayName: e.target.value.slice(0,48) || 'Local User' })} placeholder="Your name" className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm outline-none focus:border-[var(--accent)]" /></label>
+                <label className="block space-y-1.5"><span className="text-xs text-[var(--text-secondary)]">Email address (optional)</span><input type="email" value={userProfile.email === 'guest@local.device' ? '' : userProfile.email} onChange={(e) => setUserProfile({ ...userProfile, email: e.target.value.slice(0,120) || 'guest@local.device' })} placeholder="you@example.com" className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm outline-none focus:border-[var(--accent)]" /></label>
+                <p className="mt-4 text-[11px] leading-relaxed text-[var(--text-muted)]">This is a local device profile, not a cloud login. No account is created and these details are not uploaded.</p>
+              </section>
+              <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-5">
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--accent)]"><Sparkles className="h-5 w-5" /></div>
+                  <div><h3 className="text-sm font-semibold">Name your AI</h3><p className="text-xs text-[var(--text-muted)]">Give your assistant its own identity.</p></div>
+                </div>
+                <label className="block space-y-1.5"><span className="text-xs text-[var(--text-secondary)]">Assistant name</span><input value={settings.desktop.assistantName} onChange={(e) => { const name = e.target.value.slice(0,28); updateSettings((p) => ({ ...p, desktop: { ...p.desktop, assistantName: name }, voice: { ...p.voice, wakePhrase: name.trim() ? 'Hey ' + name.trim() : p.voice.wakePhrase } })); }} placeholder="Name your AI" className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm outline-none focus:border-[var(--accent)]" /></label>
+                <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"><div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Wake phrase preview</div><div className="mt-1 font-display text-lg font-semibold">{settings.voice.wakePhrase || 'Hey ' + settings.desktop.assistantName}</div></div>
+              </section>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[var(--border-subtle)] p-4"><div className="text-xs font-semibold">Private by default</div><p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">Profile information stays in local app state on this device.</p></div>
+              <div className="rounded-2xl border border-[var(--border-subtle)] p-4"><div className="text-xs font-semibold">Your assistant, your name</div><p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">Change the assistant name whenever you want.</p></div>
+              <div className="rounded-2xl border border-[var(--border-subtle)] p-4"><div className="text-xs font-semibold">Voice-ready</div><p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">The wake phrase preview follows the name you choose.</p></div>
+            </div>
+          </div>
+        )}
+
         {tab === 'voice' && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
