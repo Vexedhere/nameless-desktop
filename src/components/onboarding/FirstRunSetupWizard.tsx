@@ -15,7 +15,7 @@ import {
   Volume2,
   UserRound,
 } from 'lucide-react';
-import { fetchProviderStatus, fetchAvailableModels, saveOpenRouterKey, testOpenRouterKey } from '../../services/bridge.ts';
+import { fetchProviderStatus, fetchAvailableModels, saveOpenRouterKey, testOpenRouterKey, testSavedOpenRouterConnection } from '../../services/bridge.ts';
 import { THEME_CATALOG } from '../../services/themes.ts';
 import { getAvailableVoices, voiceEngine } from '../../services/voiceEngine.ts';
 import { useAppStore } from '../../stores/useAppStore.ts';
@@ -58,16 +58,15 @@ export const FirstRunSetupWizard: React.FC = () => {
       const status = await fetchProviderStatus();
       setProviderStatus(status);
       if (status.openrouter.configured) {
-        setVerifyFeedback('OpenRouter credential verified securely on the backend.');
+        const result = await testSavedOpenRouterConnection();
+        setVerifyFeedback(result.message);
       } else if (status.ollama.reachable) {
-        setVerifyFeedback('OpenRouter key not detected yet, but local Ollama is online and ready.');
+        setVerifyFeedback('OpenRouter key not detected. Local Ollama is online and ready as an optional provider.');
       } else {
-        setVerifyFeedback(
-          'No OpenRouter key is connected yet. Add your own key above, or continue with desktop automation.',
-        );
+        setVerifyFeedback('No AI provider is connected yet. Add and verify your OpenRouter key above to enable cloud AI.');
       }
-    } catch {
-      setVerifyFeedback('Unable to reach local desktop backend. Make sure the service is running.');
+    } catch (error) {
+      setVerifyFeedback(error instanceof Error ? error.message : 'Connection test failed. Check your internet and API key.');
     } finally {
       setCheckingKey(false);
     }
