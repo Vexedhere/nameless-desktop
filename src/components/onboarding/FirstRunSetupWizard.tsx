@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
   Volume2,
+  UserRound,
 } from 'lucide-react';
 import { fetchProviderStatus, fetchAvailableModels, saveOpenRouterKey, testOpenRouterKey } from '../../services/bridge.ts';
 import { THEME_CATALOG } from '../../services/themes.ts';
@@ -21,13 +22,15 @@ import { useAppStore } from '../../stores/useAppStore.ts';
 
 const NAME_SUGGESTIONS = ['Nameless', 'Nova', 'Atlas', 'Echo', 'Aria', 'Orion'];
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 5;
 
 export const FirstRunSetupWizard: React.FC = () => {
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const providerStatus = useAppStore((s) => s.providerStatus);
   const setProviderStatus = useAppStore((s) => s.setProviderStatus);
+  const setUserProfile = useAppStore((s) => s.setUserProfile);
+  const userProfile = useAppStore((s) => s.userProfile);
   const availableModels = useAppStore((s) => s.availableModels);
 
   const [step, setStep] = useState(0);
@@ -36,6 +39,8 @@ export const FirstRunSetupWizard: React.FC = () => {
   const [apiKeyDraft, setApiKeyDraft] = useState('');
   const [savingKey, setSavingKey] = useState(false);
   const [aiNameDraft, setAiNameDraft] = useState(settings.desktop.assistantName || 'Nameless');
+  const [profileNameDraft, setProfileNameDraft] = useState(userProfile.displayName === 'Local Guest' ? '' : userProfile.displayName);
+  const [profileEmailDraft, setProfileEmailDraft] = useState(userProfile.email === 'guest@local.device' ? '' : userProfile.email);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
@@ -90,6 +95,14 @@ export const FirstRunSetupWizard: React.FC = () => {
 
   const handleFinishSetup = () => {
     const finalName = aiNameDraft.trim().slice(0, 28) || 'Nameless';
+    const profileName = profileNameDraft.trim().slice(0, 48) || 'Local User';
+    const profileEmail = profileEmailDraft.trim().slice(0, 120) || 'guest@local.device';
+    setUserProfile({
+      id: userProfile.id === 'local_guest' ? `local_${crypto.randomUUID()}` : userProfile.id,
+      email: profileEmail,
+      displayName: profileName,
+      mode: 'guest',
+    });
     updateSettings((p) => ({
       ...p,
       desktop: {
@@ -126,16 +139,16 @@ export const FirstRunSetupWizard: React.FC = () => {
   const displayName = aiNameDraft.trim() || 'Nameless';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-canvas)]/95 p-4 backdrop-blur-md">
+    <div className="setup-atmosphere fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[var(--bg-canvas)]/95 p-5 backdrop-blur-2xl sm:p-8">
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="flex max-h-[90vh] w-full max-w-[540px] flex-col overflow-hidden rounded-3xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+        className="setup-shell flex h-[min(820px,92vh)] w-full max-w-[1040px] flex-col overflow-hidden rounded-[30px] border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)] backdrop-blur-2xl"
         style={{ boxShadow: '0 32px 96px var(--orb-shadow)' }}
       >
         {/* Top Precision Step Progress Bar */}
-        <div className="border-b border-[var(--border-subtle)] px-6 pt-5 pb-4">
+        <div className="border-b border-[var(--border-subtle)] px-7 pt-6 pb-5 sm:px-9">
           <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
             <span className="font-mono tracking-[0.12em] uppercase">Nameless Desktop Setup</span>
             <span className="font-mono tabular-nums">
@@ -155,7 +168,7 @@ export const FirstRunSetupWizard: React.FC = () => {
         </div>
 
         {/* Step Stage */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto px-7 py-7 sm:px-12 sm:py-10">
           <AnimatePresence mode="wait">
             {step === 0 && (
               <motion.div
@@ -463,7 +476,69 @@ export const FirstRunSetupWizard: React.FC = () => {
               </motion.div>
             )}
 
+
             {step === 3 && (
+              <motion.div
+                key="step-profile"
+                initial={{ opacity: 0, x: 18, filter: 'blur(8px)' }}
+                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, x: -18, filter: 'blur(8px)' }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                className="mx-auto flex max-w-2xl flex-col justify-center space-y-7 py-5"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <UserRound className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+                      Create your desktop profile
+                    </h1>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                      Set up the person using this Windows account. Your profile stays on this PC.
+                    </p>
+                  </div>
+                </div>
+                <div className="rounded-3xl border border-[var(--border-strong)] bg-[var(--bg-input)] p-6 sm:p-8">
+                  <div className="mb-6 flex items-center gap-4">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] font-display text-2xl font-semibold text-[var(--text-primary)]">
+                      {(profileNameDraft.trim() || 'U').slice(0, 1).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="font-display text-lg font-semibold">{profileNameDraft.trim() || 'Your profile'}</div>
+                      <div className="text-xs text-[var(--text-muted)]">Local desktop profile · No account required</div>
+                    </div>
+                  </div>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <label className="block space-y-2">
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">Your name</span>
+                      <input value={profileNameDraft} onChange={(e) => setProfileNameDraft(e.target.value.slice(0, 48))} placeholder="e.g. Chethan" autoComplete="name" className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--accent)]" />
+                    </label>
+                    <label className="block space-y-2">
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">Email (optional)</span>
+                      <input type="email" value={profileEmailDraft} onChange={(e) => setProfileEmailDraft(e.target.value.slice(0, 120))} placeholder="you@example.com" autoComplete="email" className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--accent)]" />
+                    </label>
+                  </div>
+                  <p className="mt-5 text-xs leading-relaxed text-[var(--text-muted)]">
+                    This creates a local profile only. It does not create a Nameless Labs cloud account or upload your details.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    ['Personal settings', 'Keep your voice, theme and shortcuts together.'],
+                    ['Private by default', 'Profile details remain on this device.'],
+                    ['Multiple Windows users', 'Each Windows account has its own local profile.'],
+                  ].map(([title, body]) => (
+                    <div key={title} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 p-4">
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">{title}</div>
+                      <div className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">{body}</div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {step === 4 && (
               <motion.div
                 key="step-ready"
                 initial={{ opacity: 0, x: 14 }}
