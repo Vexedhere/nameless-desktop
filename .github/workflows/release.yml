@@ -1,4 +1,5 @@
 name: Release Nameless Desktop (Windows)
+# Verified V1.2.1 release build; publish Windows installers from this commit.
 
 on:
   push:
