@@ -116,7 +116,6 @@ async fn stream_openrouter_once(
     let response = client
         .post("https://openrouter.ai/api/v1/chat/completions")
         .header("Authorization", format!("Bearer {}", api_key))
-        .header("HTTP-Referer", "https://namelesslabs.ai/desktop")
         .header("X-Title", "Nameless Desktop")
         .json(&payload)
         .send()
