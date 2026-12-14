@@ -1,4 +1,4 @@
-name: Release Nameless Desktop (Windows)
+name: Release Nameless Desktop (Windows) # v1.2.2
 
 on:
   push:
