@@ -420,6 +420,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
               hoverStrength={0.72}
               intro
               paused={false}
+              style={{ width: '100%', height: '100%' }}
             />
           </div>
 
