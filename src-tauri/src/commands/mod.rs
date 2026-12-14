@@ -45,6 +45,25 @@ pub fn open_settings_window(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn is_native_setup_complete() -> bool {
+    crate::storage::is_onboarding_completed()
+}
+
+#[tauri::command]
+pub fn complete_native_setup(app: AppHandle) -> Result<(), String> {
+    crate::storage::mark_onboarding_completed()?;
+    if let Some(settings) = app.get_webview_window("settings") {
+        settings.hide().map_err(|e| e.to_string())?;
+    }
+    let orb = app
+        .get_webview_window("orb")
+        .ok_or_else(|| "Floating orb window is not initialized".to_string())?;
+    orb.show().map_err(|e| e.to_string())?;
+    orb.set_focus().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
@@ -185,7 +204,7 @@ pub async fn get_provider_status() -> serde_json::Value {
                     ollama_reachable = true;
                     ollama_models = payload["models"]
                         .as_array()
-                        .map(|models| models.iter().filter_map(|model| model["name"].as_str().map(str::to_string)).collect())
+                        .map(|models| models.iter().filter_map(|model| model["name"].as_str().map(|name| name.to_string())).collect())
                         .unwrap_or_default();
                 }
             }
