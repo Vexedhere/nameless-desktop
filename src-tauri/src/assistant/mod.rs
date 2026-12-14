@@ -211,6 +211,9 @@ async fn stream_openrouter_once(
         }
     }
 
+    if full_text.trim().is_empty() {
+        return Err(format!("OpenRouter connected but returned no response for model '{}'. Check model availability, account credits, and request limits.", req.model));
+    }
     Ok(full_text)
 }
 
