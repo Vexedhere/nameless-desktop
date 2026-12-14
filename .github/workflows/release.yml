@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - "release/v1.2.1"
   workflow_dispatch:
     inputs:
       release_tag:
