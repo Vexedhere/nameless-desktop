@@ -8,6 +8,7 @@ import { useVoiceAssistant } from './hooks/useVoiceAssistant.ts';
 import {
   fetchAvailableModels,
   fetchProviderStatus,
+  completeNativeSetupAndShowOrb,
   hideNativeOrbWindow,
   isTauriRuntime,
   openNativeSettingsWindow,
@@ -91,6 +92,13 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    if (!isStandaloneSettings || !hydrated || !onboardingCompleted || !isTauriRuntime()) return;
+    void completeNativeSetupAndShowOrb().catch((error) => {
+      console.error('Could not launch the orb after setup:', error);
+    });
+  }, [isStandaloneSettings, hydrated, onboardingCompleted]);
+
   // Dedicated Tauri 2 minimal settings window (/?window=settings)
   if (isStandaloneSettings) {
     return (
@@ -105,6 +113,13 @@ export default function App() {
 
   // Dedicated Tauri 2 transparent always-on-top frameless orb window (/?window=orb)
   if (isStandaloneOrb) {
+    if (!hydrated || !onboardingCompleted) {
+      return (
+        <div className="flex h-screen w-screen items-center justify-center bg-transparent p-6 text-center text-xs text-slate-400">
+          Complete Nameless Desktop setup before launching your assistant.
+        </div>
+      );
+    }
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-transparent">
         <VoiceOrb
@@ -122,6 +137,10 @@ export default function App() {
         />
       </div>
     );
+  }
+
+  if (hydrated && !onboardingCompleted) {
+    return <FirstRunSetupWizard />;
   }
 
   const lightSurface = isLightTheme(theme);
