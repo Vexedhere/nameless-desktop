@@ -379,3 +379,95 @@ pub fn open_browser_and_search(browser: &str, platform: &str, query: &str) -> Re
 }
 
 
+
+
+/// Executes a tightly-scoped desktop input action. Calls are gated by the
+/// permission session in computer_agent.rs before reaching this function.
+pub fn execute_computer_action(action: crate::computer_agent::ComputerAction) -> Result<serde_json::Value, String> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            SendInput, INPUT, INPUT_0, INPUT_MOUSE, MOUSEINPUT, MOUSEEVENTF_ABSOLUTE,
+            MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE,
+            MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, KEYBDINPUT, INPUT_KEYBOARD,
+            KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, VIRTUAL_KEY,
+        };
+        use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
+
+        fn send(inputs: &[INPUT]) -> Result<(), String> {
+            let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+            if sent as usize != inputs.len() { return Err("Windows rejected one or more desktop input events.".to_string()); }
+            Ok(())
+        }
+        fn pointer(x: i32, y: i32, width: i32, height: i32) -> (i32, i32) {
+            let max_x = (width - 1).max(1) as f64;
+            let max_y = (height - 1).max(1) as f64;
+            (((x.max(0).min(width - 1)) as f64 / max_x * 65535.0).round() as i32,
+             ((y.max(0).min(height - 1)) as f64 / max_y * 65535.0).round() as i32)
+        }
+        let width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+        let height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+        if width <= 0 || height <= 0 { return Err("Unable to determine primary display dimensions.".to_string()); }
+
+        match action {
+            crate::computer_agent::ComputerAction::Move { x, y } |
+            crate::computer_agent::ComputerAction::Click { x, y, button: None } => {
+                let (dx, dy) = pointer(x, y, width, height);
+                let input = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                    dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                    time: 0, dwExtraInfo: 0,
+                }}};
+                send(&[input])?;
+                if matches!(action, crate::computer_agent::ComputerAction::Click { .. }) {
+                    let down = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                        dx: 0, dy: 0, mouseData: 0, dwFlags: MOUSEEVENTF_LEFTDOWN,
+                        time: 0, dwExtraInfo: 0,
+                    }}};
+                    let up = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                        dx: 0, dy: 0, mouseData: 0, dwFlags: MOUSEEVENTF_LEFTUP,
+                        time: 0, dwExtraInfo: 0,
+                    }}};
+                    send(&[down, up])?;
+                }
+            }
+            crate::computer_agent::ComputerAction::Click { x, y, button: Some(button) } => {
+                let (dx, dy) = pointer(x, y, width, height);
+                let move_input = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                    dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                    time: 0, dwExtraInfo: 0,
+                }}};
+                let (down_flag, up_flag) = if button == "right" {
+                    (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP)
+                } else if button == "left" {
+                    (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+                } else { return Err("Only left and right clicks are supported.".to_string()); };
+                let down = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                    dx: 0, dy: 0, mouseData: 0, dwFlags: down_flag, time: 0, dwExtraInfo: 0,
+                }}};
+                let up = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                    dx: 0, dy: 0, mouseData: 0, dwFlags: up_flag, time: 0, dwExtraInfo: 0,
+                }}};
+                send(&[move_input, down, up])?;
+            }
+            crate::computer_agent::ComputerAction::Type { text } => {
+                if text.chars().count() > 500 { return Err("Text entry is limited to 500 characters per action.".to_string()); }
+                let mut inputs = Vec::with_capacity(text.encode_utf16().count() * 2);
+                for unit in text.encode_utf16() {
+                    let down = INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT {
+                        wVk: VIRTUAL_KEY(0), wScan: unit, dwFlags: KEYEVENTF_UNICODE,
+                        time: 0, dwExtraInfo: 0,
+                    }}};
+                    let up = INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT {
+                        wVk: VIRTUAL_KEY(0), wScan: unit, dwFlags: KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
+                        time: 0, dwExtraInfo: 0,
+                    }}};
+                    inputs.push(down); inputs.push(up);
+                }
+                if !inputs.is_empty() { send(&inputs)?; }
+            }
+        }
+        Ok(serde_json::json!({ "ok": true }))
+    }
+    #[cfg(not(windows))]
+    { let _ = action; Err("Computer input is currently supported on Windows 10/11 only.".to_string()) }
+}
