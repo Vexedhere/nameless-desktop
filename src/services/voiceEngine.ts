@@ -189,7 +189,7 @@ export class VoiceEngine {
 
     const wakePhrase = (options.wakePhrase || 'Hey Nameless').trim();
     const normalize = (value: string) =>
-      value.toLocaleLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+      value.toLocaleLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const wakeNormalized = normalize(wakePhrase);
     const keepOpen = Boolean(options.continuous || options.wakePhraseEnabled);
 
@@ -240,9 +240,9 @@ export class VoiceEngine {
           }
 
           // Use the normalized phrase position to find the command without relying on punctuation.
-          const words = cleaned.trim().split(/\\s+/);
-          const phraseWords = wakePhrase.split(/\\s+/).length;
-          const commandAfterWake = words.slice(phraseWords).join(' ').replace(/^[,.:;\\s-]+/, '').trim();
+          const words = cleaned.trim().split(/\s+/);
+          const phraseWords = wakePhrase.split(/\s+/).length;
+          const commandAfterWake = words.slice(phraseWords).join(' ').replace(/^[,.:;\s-]+/, '').trim();
           if (commandAfterWake) {
             this.wakePhraseArmed = false;
             options.onFinal(commandAfterWake);
