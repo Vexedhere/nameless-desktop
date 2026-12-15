@@ -1,0 +1,29 @@
+name: Verify Electron Computer Agent
+
+on:
+  push:
+    branches: [feature/electron-computer-agent]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-electron:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm run lint
+      - run: npm run electron:build
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nameless-computer-agent-windows
+          path: release-electron/*.exe
+          if-no-files-found: error
