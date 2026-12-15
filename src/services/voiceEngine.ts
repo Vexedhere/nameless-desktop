@@ -241,10 +241,7 @@ export class VoiceEngine {
           // Match the phrase in the original transcript so preceding filler words are not lost.
           const escapedPhrase = wakePhrase
             .split(/\s+/)
-            .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\          // Use the normalized phrase position to find the command without relying on punctuation.
-          const words = cleaned.trim().split(/\s+/);
-          const phraseWords = wakePhrase.split(/\s+/).length;
-          const commandAfterWake = words.slice(phraseWords).join(' ').replace(/^[,.:;\s-]+/, '').trim();'))
+            .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
             .join('[\\s,.:;-]+');
           const phraseMatch = new RegExp(escapedPhrase, 'i').exec(cleaned);
           const commandAfterWake = phraseMatch
