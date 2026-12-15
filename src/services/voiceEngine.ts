@@ -206,7 +206,6 @@ export class VoiceEngine {
       };
 
       rec.onresult = (event) => {
-        this.restartAttempts = 0;
         let interimTranscript = '';
         let finalTranscript = '';
 
@@ -239,10 +238,18 @@ export class VoiceEngine {
             return;
           }
 
-          // Use the normalized phrase position to find the command without relying on punctuation.
+          // Match the phrase in the original transcript so preceding filler words are not lost.
+          const escapedPhrase = wakePhrase
+            .split(/\s+/)
+            .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\          // Use the normalized phrase position to find the command without relying on punctuation.
           const words = cleaned.trim().split(/\s+/);
           const phraseWords = wakePhrase.split(/\s+/).length;
-          const commandAfterWake = words.slice(phraseWords).join(' ').replace(/^[,.:;\s-]+/, '').trim();
+          const commandAfterWake = words.slice(phraseWords).join(' ').replace(/^[,.:;\s-]+/, '').trim();'))
+            .join('[\\s,.:;-]+');
+          const phraseMatch = new RegExp(escapedPhrase, 'i').exec(cleaned);
+          const commandAfterWake = phraseMatch
+            ? cleaned.slice(phraseMatch.index + phraseMatch[0].length).replace(/^[,.:;\s-]+/, '').trim()
+            : '';
           if (commandAfterWake) {
             this.wakePhraseArmed = false;
             options.onFinal(commandAfterWake);
