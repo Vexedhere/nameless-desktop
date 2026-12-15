@@ -64,3 +64,24 @@ Installers are emitted to `src-tauri/target/release/bundle/nsis/` and `src-tauri
 - **Native Rust compilation**: Building the Windows `.exe` / `.msi` requires a Windows host (or the included `.github/workflows/release.yml` running on `windows-latest`) with Rust + MSVC installed.
 - **OS-level Windows tools**: `open_application`, `adjust_volume`, `control_media`, and `take_screenshot` execute via Win32 / `xcap` inside the Tauri 2 Rust binary; in the Express web companion mode they report native-Windows requirements transparently while `get_system_info`, `get_battery_status`, `search_files`, `read_document`, `organize_files`, `open_website`, and `create_reminder` execute live.
 - **Speech Recognition engine**: Browser/WebView2 `SpeechRecognition` uses the Chromium/Edge speech service and requires microphone permission.
+
+## Electron Computer Agent (experimental)
+
+The Electron runtime is being introduced alongside the existing Tauri runtime so the current desktop app is not replaced in one risky migration. The new Electron shell uses a hardened renderer (context isolation on, Node integration off) and a narrow typed preload bridge.
+
+### Electron development
+
+```bash
+npm install
+npm run electron:dev
+```
+
+### Build the Electron Windows installer
+
+```bash
+npm run electron:package
+```
+
+The NSIS installer is written to `release-electron/`. The first computer-use slice includes an explicitly armed, 60-second session, screen capture, pointer movement/clicking, and bounded text input. Screen capture and input are blocked unless the user enables the session. This is an early runtime foundation, not yet an autonomous agent: the planner, task UI, action approvals, verification loop, and end-to-end tests are still to be built.
+
+See [Computer Agent Architecture](docs/COMPUTER_AGENT_ARCHITECTURE.md) for process boundaries, safety requirements, and the next implementation stages.
