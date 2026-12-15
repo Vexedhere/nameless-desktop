@@ -410,25 +410,27 @@ pub fn execute_computer_action(action: crate::computer_agent::ComputerAction) ->
         if width <= 0 || height <= 0 { return Err("Unable to determine primary display dimensions.".to_string()); }
 
         match action {
-            crate::computer_agent::ComputerAction::Move { x, y } |
-            crate::computer_agent::ComputerAction::Click { x, y, button: None } => {
+            crate::computer_agent::ComputerAction::Move { x, y } => {
                 let (dx, dy) = pointer(x, y, width, height);
                 let input = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
                     dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
                     time: 0, dwExtraInfo: 0,
                 }}};
                 send(&[input])?;
-                if matches!(action, crate::computer_agent::ComputerAction::Click { .. }) {
-                    let down = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
-                        dx: 0, dy: 0, mouseData: 0, dwFlags: MOUSEEVENTF_LEFTDOWN,
-                        time: 0, dwExtraInfo: 0,
-                    }}};
-                    let up = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
-                        dx: 0, dy: 0, mouseData: 0, dwFlags: MOUSEEVENTF_LEFTUP,
-                        time: 0, dwExtraInfo: 0,
-                    }}};
-                    send(&[down, up])?;
-                }
+            }
+            crate::computer_agent::ComputerAction::Click { x, y, button: None } => {
+                let (dx, dy) = pointer(x, y, width, height);
+                let move_input = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                    dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                    time: 0, dwExtraInfo: 0,
+                }}};
+                let down = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                    dx: 0, dy: 0, mouseData: 0, dwFlags: MOUSEEVENTF_LEFTDOWN, time: 0, dwExtraInfo: 0,
+                }}};
+                let up = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT {
+                    dx: 0, dy: 0, mouseData: 0, dwFlags: MOUSEEVENTF_LEFTUP, time: 0, dwExtraInfo: 0,
+                }}};
+                send(&[move_input, down, up])?;
             }
             crate::computer_agent::ComputerAction::Click { x, y, button: Some(button) } => {
                 let (dx, dy) = pointer(x, y, width, height);
