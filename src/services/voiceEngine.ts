@@ -80,6 +80,10 @@ export class VoiceEngine {
   private listening = false;
   private speakingQueue: string[] = [];
   private isSpeakingNow = false;
+  private shouldKeepListening = false;
+  private wakePhraseArmed = false;
+  private restartTimer: number | null = null;
+  private restartAttempts = 0;
 
   async startAudioMeter(
     deviceId: string | undefined,
@@ -146,6 +150,7 @@ export class VoiceEngine {
     continuous?: boolean;
     wakePhraseEnabled?: boolean;
     wakePhrase?: string;
+    language?: string;
     onInterim: (text: string) => void;
     onFinal: (text: string) => void;
     onLevels: (bands: number[], rms: number) => void;
@@ -155,102 +160,163 @@ export class VoiceEngine {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
       options.onError(
-        'Speech recognition is not supported by this browser engine. Use Microsoft Edge/WebView2 (Windows) or Chrome, or type directly below.',
+        'Speech recognition is unavailable in this Windows WebView. Check the installed WebView2 Runtime; typing remains available.',
       );
       return;
     }
 
-    // Request real microphone access first so waveform meter and permissions are verified
+    this.stopListening();
+    this.shouldKeepListening = true;
+    this.wakePhraseArmed = false;
+    this.restartAttempts = 0;
+
     try {
       await this.startAudioMeter(options.deviceId, options.onLevels);
     } catch (err) {
-      const msg =
-        err instanceof Error && err.name === 'NotAllowedError'
-          ? 'Microphone permission was denied. Allow microphone access in browser or Windows Privacy Settings.'
-          : 'Unable to access microphone input device.';
-      options.onError(msg);
+      const error = err as DOMException;
+      const messages: Record<string, string> = {
+        NotAllowedError: 'Microphone permission was denied. Enable microphone access for desktop apps in Windows Settings > Privacy & security > Microphone.',
+        NotFoundError: 'No microphone was found. Connect a microphone or select an available input device.',
+        NotReadableError: 'The microphone is busy or unavailable. Close apps using it (Teams, Discord, browser tabs) and try again.',
+        OverconstrainedError: 'The selected microphone is unavailable. Choose Default microphone in Nameless settings.',
+        SecurityError: 'Windows blocked microphone access for this app.',
+      };
+      this.shouldKeepListening = false;
+      options.onError(messages[error?.name] || `Microphone setup failed: ${error?.message || String(err)}`);
+      options.onEnd();
       return;
     }
 
-    this.stopRecognitionOnly();
-    const rec = new Ctor();
-    rec.continuous = Boolean(options.continuous || options.wakePhraseEnabled);
-    rec.interimResults = true;
-    rec.lang = 'en-US';
+    const wakePhrase = (options.wakePhrase || 'Hey Nameless').trim();
+    const normalize = (value: string) =>
+      value.toLocaleLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const wakeNormalized = normalize(wakePhrase);
+    const keepOpen = Boolean(options.continuous || options.wakePhraseEnabled);
 
-    const wakeNormalized = (options.wakePhrase || 'hey nameless').trim().toLowerCase();
+    const createRecognition = () => {
+      if (!this.shouldKeepListening) return;
+      const rec = new Ctor();
+      rec.continuous = keepOpen;
+      rec.interimResults = true;
+      // Indian English is a better default for this app's primary audience; callers can override it.
+      rec.lang = options.language || 'en-IN';
 
-    rec.onstart = () => {
-      this.listening = true;
-    };
+      rec.onstart = () => {
+        this.listening = true;
+        this.restartAttempts = 0;
+      };
 
-    rec.onresult = (event) => {
-      let interimTranscript = '';
-      let finalTranscript = '';
+      rec.onresult = (event) => {
+        this.restartAttempts = 0;
+        let interimTranscript = '';
+        let finalTranscript = '';
 
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const result = event.results[i];
-        const text = result[0]?.transcript ?? '';
-        if (result.isFinal) {
-          finalTranscript += text;
-        } else {
-          interimTranscript += text;
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const transcript = result[0]?.transcript ?? '';
+          if (result.isFinal) finalTranscript += transcript;
+          else interimTranscript += transcript;
         }
-      }
 
-      if (interimTranscript.trim()) {
-        options.onInterim(interimTranscript.trim());
-      }
+        if (interimTranscript.trim()) {
+          options.onInterim(interimTranscript.trim());
+        }
 
-      if (finalTranscript.trim()) {
         const cleaned = finalTranscript.trim();
+        if (!cleaned) return;
+
         if (options.wakePhraseEnabled) {
-          const lower = cleaned.toLowerCase();
-          const wakeIdx = lower.indexOf(wakeNormalized);
-          if (wakeIdx === -1) {
-            options.onInterim(`Listening for "${options.wakePhrase || 'Hey Nameless'}"...`);
+          const normalizedText = normalize(cleaned);
+          const wakeIndex = normalizedText.indexOf(wakeNormalized);
+          if (this.wakePhraseArmed && wakeIndex === -1) {
+            this.wakePhraseArmed = false;
+            options.onFinal(cleaned);
             return;
           }
-          const commandAfterWake = cleaned.slice(wakeIdx + wakeNormalized.length).replace(/^[,:\s]+/, '').trim();
+
+          if (wakeIndex === -1) {
+            options.onInterim(`Waiting for "${wakePhrase}"...`);
+            return;
+          }
+
+          // Use the normalized phrase position to find the command without relying on punctuation.
+          const words = cleaned.trim().split(/\\s+/);
+          const phraseWords = wakePhrase.split(/\\s+/).length;
+          const commandAfterWake = words.slice(phraseWords).join(' ').replace(/^[,.:;\\s-]+/, '').trim();
           if (commandAfterWake) {
+            this.wakePhraseArmed = false;
             options.onFinal(commandAfterWake);
           } else {
-            options.onInterim('Wake phrase detected — speak your request...');
+            this.wakePhraseArmed = true;
+            options.onInterim('Wake phrase detected — go ahead, I am listening...');
           }
         } else {
           options.onFinal(cleaned);
+          if (!keepOpen) {
+            this.shouldKeepListening = false;
+            try { rec.stop(); } catch { /* already stopped */ }
+          }
         }
-      }
-    };
-
-    rec.onerror = (ev) => {
-      if (ev.error === 'no-speech' || ev.error === 'aborted') {
-        return;
-      }
-      const friendly: Record<string, string> = {
-        'not-allowed': 'Microphone permission denied.',
-        'audio-capture': 'No active microphone was detected.',
-        network: 'Speech recognition service requires network connectivity in this engine.',
       };
-      options.onError(friendly[ev.error] || `Speech recognition error: ${ev.error}`);
+
+      rec.onerror = (ev) => {
+        if (ev.error === 'aborted') return;
+        if (ev.error === 'no-speech') {
+          if (!keepOpen) options.onError('I did not hear anything. Check your microphone level and try speaking a little closer.');
+          return;
+        }
+        const friendly: Record<string, string> = {
+          'not-allowed': 'Microphone permission denied by Windows. Enable microphone access for desktop apps.',
+          'service-not-allowed': 'Windows speech recognition service is blocked or unavailable.',
+          'audio-capture': 'No active microphone was detected. Check the selected input device.',
+          network: 'Windows speech recognition could not reach its recognition service. Check your internet connection.',
+          'language-not-supported': 'The selected speech recognition language is not installed or supported.',
+        };
+        options.onError(friendly[ev.error] || `Speech recognition error: ${ev.error}`);
+        if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(ev.error)) {
+          this.shouldKeepListening = false;
+        }
+      };
+
+      rec.onend = () => {
+        this.listening = false;
+        if (this.shouldKeepListening && keepOpen && this.restartAttempts < 3) {
+          this.restartAttempts += 1;
+          this.restartTimer = window.setTimeout(() => {
+            this.restartTimer = null;
+            createRecognition();
+          }, 350);
+          return;
+        }
+        this.shouldKeepListening = false;
+        this.stopAudioMeter();
+        if (this.restartAttempts >= 3) {
+          options.onError('Speech recognition kept stopping. Check Windows speech recognition and microphone privacy settings, then retry.');
+        }
+        options.onEnd();
+      };
+
+      this.recognition = rec;
+      try {
+        rec.start();
+      } catch (err) {
+        this.shouldKeepListening = false;
+        this.stopAudioMeter();
+        options.onError(err instanceof Error ? err.message : 'Unable to start speech recognition.');
+        options.onEnd();
+      }
     };
 
-    rec.onend = () => {
-      this.listening = false;
-      this.stopAudioMeter();
-      options.onEnd();
-    };
-
-    this.recognition = rec;
-    try {
-      rec.start();
-    } catch (err) {
-      this.stopAudioMeter();
-      options.onError(err instanceof Error ? err.message : 'Unable to start speech recognition.');
-    }
+    createRecognition();
   }
 
   private stopRecognitionOnly(): void {
+    this.shouldKeepListening = false;
+    this.wakePhraseArmed = false;
+    if (this.restartTimer !== null) {
+      window.clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
     if (this.recognition) {
       try {
         this.recognition.onend = null;
