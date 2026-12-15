@@ -203,7 +203,6 @@ export class VoiceEngine {
 
       rec.onstart = () => {
         this.listening = true;
-        this.restartAttempts = 0;
       };
 
       rec.onresult = (event) => {
@@ -224,6 +223,7 @@ export class VoiceEngine {
 
         const cleaned = finalTranscript.trim();
         if (!cleaned) return;
+        this.restartAttempts = 0;
 
         if (options.wakePhraseEnabled) {
           const normalizedText = normalize(cleaned);
