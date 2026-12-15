@@ -1,11 +1,13 @@
 pub mod assistant;
 pub mod audio;
 pub mod commands;
+pub mod computer_agent;
 pub mod security;
 pub mod storage;
 pub mod system;
 
 use std::sync::Mutex;
+use std::time::Instant;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -14,6 +16,7 @@ use tauri::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 pub struct AppState {
+    pub computer_access_until: Mutex<Option<Instant>>,
     pub active_shortcut: Mutex<String>,
     pub minimize_to_tray: Mutex<bool>,
     pub activate_voice_on_summon: Mutex<bool>,
@@ -22,6 +25,7 @@ pub struct AppState {
 impl Default for AppState {
     fn default() -> Self {
         Self {
+            computer_access_until: Mutex::new(None),
             active_shortcut: Mutex::new("Ctrl+Shift+Q".to_string()),
             minimize_to_tray: Mutex::new(true),
             activate_voice_on_summon: Mutex::new(true),
@@ -234,6 +238,11 @@ pub fn run() {
             commands::get_openrouter_models,
             commands::send_native_notification,
             commands::check_audio_devices,
+            computer_agent::computer_agent_permission_state,
+            computer_agent::computer_agent_enable_session,
+            computer_agent::computer_agent_stop_session,
+            computer_agent::computer_agent_capture_screen,
+            computer_agent::computer_agent_execute,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Nameless Desktop");
