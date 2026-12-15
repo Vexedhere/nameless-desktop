@@ -5,6 +5,7 @@ import { FirstRunSetupWizard } from './components/onboarding/FirstRunSetupWizard
 import { VoiceOrb } from './components/orb/VoiceOrb.tsx';
 import { TaskActivityPanel } from './components/orb/TaskActivityPanel.tsx';
 import { MinimalSettingsWindow } from './components/settings/MinimalSettingsWindow.tsx';
+import { ComputerAgentWorkspace } from './components/computer-agent/ComputerAgentWorkspace.tsx';
 import { useVoiceAssistant } from './hooks/useVoiceAssistant.ts';
 import {
   fetchAvailableModels,
@@ -42,6 +43,7 @@ export default function App() {
 
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [computerAgentOpen, setComputerAgentOpen] = useState(false);
 
   const {
     sendMessage,
@@ -158,6 +160,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <span className={`mission-state-dot ${missionOrbState === 'error' ? 'is-error' : ['thinking', 'executing'].includes(missionOrbState) ? 'is-working' : 'is-ready'}`} />
             <span className="text-[10px] uppercase tracking-[0.18em] text-slate-400">{missionOrbStatus || 'System ready'}</span>
+            <button type="button" onClick={() => setComputerAgentOpen(true)} className="mission-header-button">Computer Agent</button>
             <button type="button" onClick={handleOpenSettings} className="mission-header-button">Settings</button>
           </div>
         </header>
