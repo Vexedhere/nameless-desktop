@@ -26,7 +26,7 @@ fn session_status(state: &AppState) -> Result<ComputerPermission, String> {
         if Instant::now() < until {
             return Ok(ComputerPermission {
                 active: true,
-                expires_at_ms: Some(until.elapsed().as_millis().saturating_add(0)),
+                expires_at_ms: Some(until.saturating_duration_since(Instant::now()).as_millis()),
             });
         }
         *guard = None;
